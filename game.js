@@ -156,6 +156,7 @@ function sceneHTML(withCust, preview) {
   const wp = IT[placed.wallpaper[0]] || IT.wp_cream;
   const fl = IT[placed.floor[0]] || IT.fl_wood;
   let h = `<div class="wall" style="background:${wp.css}"></div><div class="floor" style="background:${fl.css}"></div>`;
+  if (S.festivalDone) h += '<div style="position:absolute;left:215px;top:73px;z-index:3;background:#ffe5a4;color:#483925;padding:3px 10px;border-radius:8px;font:14px Jua">골목 축제 기념 카페</div>';
   h += '<div class="cafe-window"></div><div class="cafe-sun"></div><div class="cafe-shelf"></div><div class="cafe-board" aria-hidden="true">구름이네</div><div class="cafe-rug"></div><div class="counter"></div><div class="espresso"></div>';
   h += '<img class="cafe-stock" src="' + A('m_muffin') + '" alt="">';
   h += '<img class="barista" src="' + A(S.hero) + '" alt="">';
@@ -165,7 +166,7 @@ function sceneHTML(withCust, preview) {
     placed[cat].forEach((id, i) => {
       const p = ROOM_POS[cat][i]; if (!p) return;
       const front = cat === 'plant' || cat === 'counter';
-      h += `<img class="slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
+      h += `<img class="slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" data-room-category="${cat}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
     });
   }
   if (withCust) h += `<img class="px out" id="cust" alt=""><div id="bubble" class="hide"><b id="bub-who"></b><span id="bub-txt"></span></div><img class="px" id="served" alt="">`;
@@ -198,8 +199,20 @@ function idleView() {
   $('#i-l1').textContent = '오늘 올 손님'; $('#i-v1').textContent = `${PER_DAY + (S.day >= 5 && S.day % 5 === 0 ? 1 : 0)}명`;
   $('#i-l2').textContent = '오늘의 추천 (+20%)'; $('#i-v2').replaceChildren(...unlocked.map(menu => new Option(menu.name, menu.id, false, menu.id === S.rec)));
   const event = nextStory();
+  document.querySelector('#regular-task')?.remove();
+  if (event && !S.shift) {
+    const task = workshop.find(item => item.id === event.id);
+    const button = document.createElement('button');
+    button.id = 'regular-task'; button.className = 'btn';
+    button.style.width = '100%';
+    button.textContent = '단골의 부탁 · ' + task.name;
+    button.onclick = () => task.id === 'c_junho' ? pourDrink(task) : runWorkshop(task);
+    $('#b-open').before(button);
+  }
   const festival = S.clear && !event && !S.festivalDone;
   $('#b-open').textContent = festival ? '골목 축제 열기' : '오늘 영업 시작';
+  if (S.day === 1) $('#i-v1').textContent = '3명';
+  if (S.shift?.day === S.day) $('#b-open').textContent = '영업 이어하기';
   if (festival) $('#i-v1').textContent = '6명';
   const a = attr();
   const cheap = ITEMS.filter(i => !S.owned[i.id]).sort((x, y) => x.price - y.price)[0];
@@ -234,6 +247,10 @@ function buildQueue() {
   if (S.day >= 5 && S.day % 5 === 0) out.push('rival');
   return out;
 }
+function checkpoint(index = DAY.i, question = Q) {
+  S.shift = { day: S.day, run: { ...DAY, i: index }, question };
+  save();
+}
 function startDay() {
   snd('day');
   const event = nextStory();
@@ -246,6 +263,11 @@ function startDay() {
   }
   if (festival) queue.splice(5, queue.length - 5, 'rival');
   DAY = { q: queue, event, festival, i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
+  if (S.shift?.day === S.day) DAY = S.shift.run;
+  else {
+    if (S.day === 1) DAY.q = DAY.q.slice(0, 3);
+    checkpoint(0, null);
+  }
   $('#idle').style.display = 'none'; $('#tabs').style.display = 'none'; $('#quiz').style.display = 'block';
   $('#qcard').style.visibility = 'hidden';
   nextCustomer();
@@ -287,8 +309,10 @@ function nextCustomer() {
   void c.offsetWidth; c.style.transition = '';
   setTimeout(() => { c.className = 'px'; }, 30);
   if (!S.met[cid]) { S.met[cid] = 1; setTimeout(() => toast(`새 손님 도감: ${CUST[cid].name}`), 500); }
-  DAY.menu = DAY.festival ? MENUS.find(menu => menu.id === S.rec) : pickMenu();
-  Q = pickQ(cid); Q.cid = cid;
+  const pending = S.shift?.question;
+  if (!pending) DAY.menu = DAY.festival ? MENUS.find(menu => menu.id === S.rec) : pickMenu();
+  Q = pending || pickQ(cid); Q.cid = cid;
+  checkpoint();
   setTimeout(() => {
     $('#bub-who').textContent = `${CUST[cid].name} · 주문: ${DAY.menu.name}${CUST[cid].vip ? ' (VIP)' : ''}`;
     $('#bub-txt').textContent = DAY.i === 0 && DAY.event ? DAY.event.line : lineFor(cid);
@@ -334,13 +358,6 @@ function answer(i) {
   const cust = CUST[Q.cid];
   if (good) {
     st[0]++;
-    if (DAY.i === 0 && DAY.event) {
-      S.clues[DAY.event.id] = true;
-      if (!nextStory()) {
-        S.menus.cloudcake ||= 1;
-        toast('레시피 완성! 구름케이크를 메뉴판에 올렸어요.');
-      } else toast('할머니의 레시피 단서를 찾았어요!');
-    }
     DAY.ok++; DAY.combo++; DAY.best = Math.max(DAY.best, DAY.combo);
     const fast = S.timer && el < 5000;
     const base = priceOf(DAY.menu);
@@ -373,7 +390,7 @@ function answer(i) {
     $('#combo').textContent = '';
     hud();
   }
-  save();
+  checkpoint(DAY.i + 1, null);
 }
 function leave() {
   $('#explain').style.display = 'none';
@@ -390,7 +407,7 @@ $('#b-next').addEventListener('click', e => {
 });
 $('#b-hint').addEventListener('click', () => {
   if (DAY.hint <= 0 || LOCK) return;
-  DAY.hint--; snd('click');
+  DAY.hint--; checkpoint(); snd('click');
   const wrong = [...$('#opts').children].filter((b, k) => Q.opts[k] !== Q.a[0]);
   shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('dim'); });
   $('#b-hint').disabled = true; $('#hint-n').textContent = DAY.hint;
@@ -405,7 +422,7 @@ function endDay() {
   }
   S.best = Math.max(S.best, d.best);
   const n = d.q.length, avg = d.rs / n;
-  const stars = avg >= 4.5 ? 3 : avg >= 3.5 ? 2 : 1;
+  const stars = d.ok / n >= 0.85 ? 3 : d.ok / n >= 0.5 ? 2 : 1;
   const starSvg = on => `<svg width="38" height="38" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2L2.5 8l5.2-.7z" fill="${on ? '#FFE08A' : '#EFE6DD'}" stroke="#5B4033" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   const next = MENUS.find(m => m.day === S.day + 1);
   $('#res-box').innerHTML = `
@@ -421,7 +438,7 @@ function endDay() {
       <div class="rrow" style="border:0;align-items:center"><span class="h" style="font-size:20px">오늘 번 코인</span><span class="num" style="font-size:26px;color:#B0603E">+${fmt(d.sales + d.tips)}</span></div>
     </div>
     ${d.wrong.length ? `<p style="margin:6px 0 0;padding:8px 12px;border-radius:12px;background:#FFF3D1;font-size:13px;line-height:1.5"><b>복습 노트</b> 틀린 주문 ${d.wrong.length}개는 이틀 뒤 손님이 다시 물어봐요.</p>` : ''}
-    ${d.festival ? `<p>${S.festivalDone ? "케이크 진열대를 받았어요. 꾸미기에서 배치해 보세요!" : "6개 주문 중 3개를 맞히면 축제를 마칠 수 있어요."}</p>` : ""}
+    ${d.festival ? `<p>${S.festivalDone ? "축제 기념 간판이 걸렸어요. 케이크 진열대도 받았어요. 꾸미기에서 배치해 보세요!" : "6개 주문 중 3개를 맞히면 축제를 마칠 수 있어요."}</p>` : ""}
     ${d.wrong.length ? `<button class="btn" id="r-review" style="width:100%;margin-top:10px">오늘 틀린 주문 연습</button>` : ""}
     ${next ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700">내일부터 ${next.name} 해금 가능!</p>` : ''}
     <div style="display:flex;gap:10px;margin-top:14px">
@@ -429,6 +446,7 @@ function endDay() {
       <button class="btn" id="r-next" style="flex:1;background:var(--lemon)">다음 날로</button>
     </div>`;
   $('#res').classList.add('on'); snd('day');
+  delete S.shift;
   S.day++;
   const result = $('#res-box').innerHTML;
   save();
@@ -511,6 +529,13 @@ function renderDeco() {
     confirm.textContent = '배치 중';
   }
 }
+$('#dscene').addEventListener('click', e => {
+  const target = e.target.closest('[data-room-category], .starter-table, .starter-seat, .counter, .floor, .wall');
+  if (!target) return;
+  DCAT = target.dataset.roomCategory || (target.matches('.starter-table, .starter-seat') ? 'table' : target.matches('.wall') ? 'wallpaper' : target.className);
+  previewId = null;
+  renderDeco();
+});
 $('#d-cats').addEventListener('click', e => {
   const button = e.target.closest('[data-c]');
   if (!button) return;
@@ -634,6 +659,72 @@ function titleView() {
 $('#b-start').addEventListener('click', () => { snd('click'); if (S.started) show('s-cafe'); else { renderSetup(); show('s-setup'); } });
 $('#b-new').addEventListener('click', () => ask('처음부터 새로 시작할까요?', () => { S = fresh(); save(); renderSetup(); show('s-setup'); }));
 $('#i-v2').addEventListener('change', e => { S.rec = e.target.value; save(); });
+const workshop = [
+  { id: 'c_jiwoo', name: '지우의 창가', steps: ['테이블 닦기', '쿠션 놓기', '책 펼치기'], message: '지우가 창가에 앉아 첫 장을 펼쳤어요.' },
+  { id: 'c_junho', name: '준호의 레몬에이드', steps: ['얼음 담기', '레몬청 넣기', '탄산수 붓기'], message: '준호가 팀원들에게 시원한 에이드를 건넸어요.' },
+  { id: 'c_daon', name: '다온의 케이크', steps: ['시트 놓기', '크림 바르기', '딸기 올리기'], message: '다온이 기억하던 구름케이크가 완성됐어요.' },
+];
+function pourDrink(task) {
+  const box = $('#res-box');
+  const modal = $('#res');
+  box.innerHTML = `<div class="practice"><h2 class="h">준호의 에이드 바</h2>
+    <p>컵의 초록 띠까지 탄산수를 채워 주세요. 아래 버튼으로 조금씩 따를 수 있어요.</p>
+    <div style="position:relative;width:90px;height:140px;margin:12px auto;border:4px solid #806c55;border-radius:8px 8px 22px 22px;overflow:hidden">
+    <i id="drink-level" style="position:absolute;bottom:0;width:100%;height:0;background:#f4ce63;transition:height .2s"></i>
+    <i style="position:absolute;bottom:70%;height:15%;width:100%;background:#48966d55;border-block:2px dashed #477450"></i></div>
+    <p id="cup-status" role="status">현재 0% · 주문 70~85%</p>
+    <button class="btn" data-pour="30">큰 피처 +30%</button><button class="btn" data-pour="10">작은 피처 +10%</button>
+    <button class="btn" id="serve-cup">손님에게 건네기</button><button class="btn" id="stop-pour">카페로</button></div>`;
+  let level = 0;
+  function update(message) {
+    $('#drink-level').style.height = level + '%';
+    $('#cup-status').textContent = message + ' · 현재 ' + level + '%';
+  }
+  box.querySelectorAll('[data-pour]').forEach(button => {
+    button.onclick = () => {
+      level += Number(button.dataset.pour);
+      if (level > 85) { level = 0; update('초록 띠를 넘었어요. 새 컵으로 다시!'); }
+      else update('주문 70~85%');
+    };
+  });
+  $('#serve-cup').onclick = () => {
+    if (level < 70) return update('아직 부족해요');
+    S.clues[task.id] = true;
+    if (!nextStory()) S.menus.cloudcake ||= 1;
+    save(); modal.classList.remove('on'); renderCafe();
+    talk([[task.id, task.message], ['munji', '레시피 노트에 단서를 붙였어!']]);
+  };
+  $('#stop-pour').onclick = () => modal.classList.remove('on');
+  modal.classList.add('on');
+}
+function runWorkshop(task) {
+  const box = $('#res-box');
+  const modal = $('#res');
+  let progress = 0;
+  const order = shuffle([...task.steps]);
+  function draw(feedback = '') {
+    box.innerHTML = `<div class="practice"><small>할머니의 레시피 · ${progress}/3</small><h2 class="h">${task.name}</h2>
+      <p>${task.steps.join(' → ')}</p><p role="status">${feedback || '순서대로 준비해 주세요.'}</p>
+      ${order.map(action => `<button class="btn" data-action="${action}" ${task.steps.indexOf(action) < progress ? 'disabled' : ''}>${action}</button>`).join('')}
+      <button class="btn" id="close-task">카페로</button></div>`;
+    box.querySelectorAll('[data-action]').forEach(button => {
+      button.onclick = () => {
+        if (button.dataset.action !== task.steps[progress]) return draw('다음 순서는 ' + task.steps[progress] + '예요.');
+        progress++;
+        if (progress < 3) return draw(button.dataset.action + ' 완료!');
+        S.clues[task.id] = true;
+        if (!nextStory()) S.menus.cloudcake ||= 1;
+        save();
+        modal.classList.remove('on');
+        renderCafe();
+        talk([[task.id, task.message], ['munji', nextStory() ? '레시피 노트에 단서를 붙였어!' : '구름케이크 완성! 이제 골목 축제를 열 수 있어.']]);
+      };
+    });
+    $('#close-task').onclick = () => modal.classList.remove('on');
+  }
+  draw();
+  modal.classList.add('on');
+}
 $('#b-open').addEventListener('click', startDay);
 $('#t-deco').addEventListener('click', () => { snd('click'); show('s-deco'); });
 $('#t-menu').addEventListener('click', () => { snd('click'); show('s-menu'); });
