@@ -50,10 +50,6 @@ const ITEMS = [
   ['fl_sky', 'floor', '하늘 타일', 300, 16, 'repeating-conic-gradient(#fff 0 25%,#A9D4F5 0 50%) 0 0/28px 28px'],
 ].map(([id, cat, name, price, attr, css]) => ({ id, cat, name, price, attr, css }));
 const IT = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const POS = {
-  lamp: [[6, -4, 72], [312, -4, 72]], wall: [[10, 74, 72], [308, 74, 72]],
-  table: [[-10, 146, 96], [304, 146, 96]], plant: [[70, 232, 72], [246, 232, 72]], counter: [[4, 246, 64]],
-};
 
 const LINES = {
   haneul: ['저 다음 주에 수학 시험이에요… 달달한 걸로 힘내고 싶어요.', '어제 마시고 공부가 잘 됐어요! 오늘도 부탁해요.', '저 여기 단골 해도 돼요? 분위기가 너무 좋아요.', '시험 망치면 어떡하죠… 오늘도 암호 풀어 주세요.', '건너편에 큰 카페 생겼던데, 전 여기가 더 좋아요!', '오늘 시험 봤어요! 결과는… 아직 비밀이에요.', '수학 90점 받았어요! 사장님 덕분이에요!'],
@@ -70,11 +66,13 @@ const fresh = () => ({
   timer: true, sound: true, day: 1, coins: 120, earned: 0, rs: 0, rn: 0, best: 0,
   menus: { americano: 1 }, owned: { wp_cream: 1, fl_wood: 1, w_clock: 1, p_cactus: 1 },
   placed: { table: [], lamp: [], wall: ['w_clock'], plant: ['p_cactus'], counter: [], wallpaper: ['wp_cream'], floor: ['fl_wood'] },
-  met: {}, st: {}, review: [], clear: false, seen: {}, rec: 'americano',
+  met: {}, st: {}, review: [], clear: false, clues: {}, festivalDone: false, seen: {}, rec: 'americano',
 });
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || S.v !== 1) S = fresh();
+S.clues ??= {};
+S.festivalDone ??= false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const attr = () => Object.values(S.placed).flat().reduce((a, id) => a + (IT[id] ? IT[id].attr : 0), 0);
@@ -105,7 +103,7 @@ function snd(type) {
 function show(id) {
   document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 's-cafe') renderCafe();
-  if (id === 's-deco') renderDeco();
+  if (id === 's-deco') { previewId = null; renderDeco(); }
   if (id === 's-menu') renderMenu();
   if (id === 's-book') renderBook();
   if (id === 's-set') renderSet();
@@ -141,18 +139,37 @@ function nextLine() {
 $('#dlg').addEventListener('click', nextLine);
 
 // ---------------------------------------------------------------- scene
-function sceneHTML(withCust) {
-  const wp = IT[S.placed.wallpaper[0]] || IT.wp_cream, fl = IT[S.placed.floor[0]] || IT.fl_wood;
+const ROOM_POS = {
+  lamp: [[42, 0, 67], [260, 0, 64]],
+  wall: [[168, 58, 65], [309, 38, 62]],
+  table: [[39, 205, 116], [258, 245, 116]],
+  plant: [[5, 233, 65], [328, 178, 60]],
+  counter: [[311, 150, 64]],
+};
+
+function sceneHTML(withCust, preview) {
+  const placed = { ...S.placed };
+  if (preview && !placed[preview.cat].includes(preview.id)) {
+    const group = CATS.find(c => c.id === preview.cat);
+    placed[preview.cat] = [...placed[preview.cat].filter(id => id !== preview.id), preview.id].slice(-group.n);
+  }
+  const wp = IT[placed.wallpaper[0]] || IT.wp_cream;
+  const fl = IT[placed.floor[0]] || IT.fl_wood;
   let h = `<div class="wall" style="background:${wp.css}"></div><div class="floor" style="background:${fl.css}"></div>`;
+  h += '<div class="cafe-window"></div><div class="cafe-sun"></div><div class="cafe-shelf"></div><div class="cafe-board" aria-hidden="true">구름이네</div><div class="cafe-rug"></div><div class="counter"></div><div class="espresso"></div>';
+  h += '<img class="cafe-stock" src="' + A('m_muffin') + '" alt="">';
+  h += '<img class="barista" src="' + A(S.hero) + '" alt="">';
+  if (lvl('cloudcake')) h += '<img class="cafe-cake" src="' + A('m_cloudcake') + '" alt="구름케이크">';
+  if (!placed.table[0]) h += '<div class="starter-seat"></div><div class="starter-table"></div>';
   for (const cat of ['lamp', 'wall', 'table', 'plant', 'counter']) {
-    S.placed[cat].forEach((id, i) => {
-      const p = POS[cat][i]; if (!p) return;
+    placed[cat].forEach((id, i) => {
+      const p = ROOM_POS[cat][i]; if (!p) return;
       const front = cat === 'plant' || cat === 'counter';
-      h += `<img class="px slot${front ? ' fr' : ''}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
+      h += `<img class="slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
     });
   }
   if (withCust) h += `<img class="px out" id="cust" alt=""><div id="bubble" class="hide"><b id="bub-who"></b><span id="bub-txt"></span></div><img class="px" id="served" alt="">`;
-  h += `<div class="counter"></div><img class="px slot fr bob" src="${A('munji')}" alt="카운터 위 고양이 먼지" style="left:330px;top:250px;width:56px;height:56px;z-index:6">`;
+  h += `<img class="slot fr bob" src="${A('munji')}" alt="카운터 위 고양이 먼지" style="left:24px;top:150px;width:56px;height:56px;z-index:6">`;
   return h;
 }
 
@@ -161,9 +178,10 @@ function hud() {
   $('#h-coin').textContent = fmt(S.coins);
   $('#h-rate').textContent = S.rn ? (S.rs / S.rn).toFixed(1) : '-';
   $('#h-attr').textContent = attr();
-  const p = S.clear ? 1 : Math.min(1, S.earned / GOAL);
+  const clues = Object.keys(S.clues).length;
+  const p = S.festivalDone ? 1 : S.clear ? clues / 3 : Math.min(1, S.earned / GOAL);
   $('#goal-bar').style.width = (p * 100) + '%';
-  $('#goal-txt').textContent = S.clear ? '1장 클리어 · 구름이네는 이제 맛집!' : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
+  $('#goal-txt').textContent = S.clear ? (S.festivalDone ? '축제 성공 · 구름이네' : clues === 3 ? '3장 · 골목 축제' : '2장 · 할머니의 레시피 ' + clues + ' / 3') : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
 }
 
 function renderCafe() {
@@ -178,7 +196,11 @@ function idleView() {
   const unlocked = MENUS.filter(m => lvl(m.id));
   if (!unlocked.find(m => m.id === S.rec)) S.rec = 'americano';
   $('#i-l1').textContent = '오늘 올 손님'; $('#i-v1').textContent = `${PER_DAY + (S.day >= 5 && S.day % 5 === 0 ? 1 : 0)}명`;
-  $('#i-l2').textContent = '오늘의 추천 (+20%)'; $('#i-v2').textContent = MENUS.find(m => m.id === S.rec).name;
+  $('#i-l2').textContent = '오늘의 추천 (+20%)'; $('#i-v2').replaceChildren(...unlocked.map(menu => new Option(menu.name, menu.id, false, menu.id === S.rec)));
+  const event = nextStory();
+  const festival = S.clear && !event && !S.festivalDone;
+  $('#b-open').textContent = festival ? '골목 축제 열기' : '오늘 영업 시작';
+  if (festival) $('#i-v1').textContent = '6명';
   const a = attr();
   const cheap = ITEMS.filter(i => !S.owned[i.id]).sort((x, y) => x.price - y.price)[0];
   const canUnlock = MENUS.find(m => !lvl(m.id) && S.day >= m.day && S.coins >= m.cost);
@@ -186,10 +208,17 @@ function idleView() {
   if (S.day >= 5 && S.day % 5 === 0) msg = '오늘은 라이벌 강도윤 사장이 오는 날! 맞히면 팁이 두 배예요.';
   else if (canUnlock) msg = `${canUnlock.name}를 해금할 수 있어요. 아래 메뉴 탭에서 열어 보세요.`.replace('머핀를', '머핀을');
   else if (cheap && S.coins >= cheap.price && a < 40) msg = '코인이 모였어요. 꾸미기에서 가구를 사면 매력도가 올라 팁이 늘어요.';
-  $('#i-msg').textContent = msg;
+  $('#i-msg').textContent = event ? event.notice : festival ? '추천 음료를 골라 골목 축제에 출점하세요.' : msg;
 }
 
 // ---------------------------------------------------------------- day loop
+const STORY = [
+  { id: 'c_jiwoo', notice: '지우가 창가에 남겨진 사진을 가져와요.', line: '이 사진에 할머니가 적어 둔 첫 번째 단서가 있어요.' },
+  { id: 'c_junho', notice: '준호가 축구 연습을 마치고 찾아와요.', line: '할머니가 예전에 주신 레시피 카드예요. 주문 끝나면 같이 봐요!' },
+  { id: 'c_daon', notice: '다온이가 할머니의 케이크 이야기를 들려줘요.', line: '엄마가 기억하는 구름케이크의 마지막 재료를 알려 드릴게요!' },
+];
+const nextStory = () => S.clear ? STORY.find(event => !S.clues[event.id]) : null;
+
 let DAY = null, Q = null, T0 = 0, RAF = 0, LOCK = false;
 function buildQueue() {
   const q = [];
@@ -207,7 +236,16 @@ function buildQueue() {
 }
 function startDay() {
   snd('day');
-  DAY = { q: buildQueue(), i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
+  const event = nextStory();
+  const festival = S.clear && !event && !S.festivalDone;
+  const queue = buildQueue();
+  if (event) {
+    const original = queue.indexOf(event.id);
+    if (original >= 0) [queue[0], queue[original]] = [queue[original], queue[0]];
+    else queue[0] = event.id;
+  }
+  if (festival) queue.splice(5, queue.length - 5, 'rival');
+  DAY = { q: queue, event, festival, i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
   $('#idle').style.display = 'none'; $('#tabs').style.display = 'none'; $('#quiz').style.display = 'block';
   $('#qcard').style.visibility = 'hidden';
   nextCustomer();
@@ -221,7 +259,7 @@ function pickMenu() {
 }
 const usedIds = new Set();
 function pickQ(cid) {
-  const di = S.review.findIndex(x => x.due <= S.day);
+  const di = S.review.findIndex(x => x.due <= S.day && S.subj[x.q.s]);
   if (di >= 0 && Math.random() < 0.6) { const it = S.review.splice(di, 1)[0]; return Object.assign(it.q, { review: true }); }
   const on = SUBJ.filter(s => S.subj[s]);
   const g = cid === 'rival' ? Math.min(6, S.grade + 1) : S.grade;
@@ -249,11 +287,11 @@ function nextCustomer() {
   void c.offsetWidth; c.style.transition = '';
   setTimeout(() => { c.className = 'px'; }, 30);
   if (!S.met[cid]) { S.met[cid] = 1; setTimeout(() => toast(`새 손님 도감: ${CUST[cid].name}`), 500); }
-  DAY.menu = pickMenu();
+  DAY.menu = DAY.festival ? MENUS.find(menu => menu.id === S.rec) : pickMenu();
   Q = pickQ(cid); Q.cid = cid;
   setTimeout(() => {
     $('#bub-who').textContent = `${CUST[cid].name} · 주문: ${DAY.menu.name}${CUST[cid].vip ? ' (VIP)' : ''}`;
-    $('#bub-txt').textContent = lineFor(cid);
+    $('#bub-txt').textContent = DAY.i === 0 && DAY.event ? DAY.event.line : lineFor(cid);
     $('#bubble').classList.remove('hide');
     showQuiz();
   }, 480);
@@ -296,8 +334,15 @@ function answer(i) {
   const cust = CUST[Q.cid];
   if (good) {
     st[0]++;
+    if (DAY.i === 0 && DAY.event) {
+      S.clues[DAY.event.id] = true;
+      if (!nextStory()) {
+        S.menus.cloudcake ||= 1;
+        toast('레시피 완성! 구름케이크를 메뉴판에 올렸어요.');
+      } else toast('할머니의 레시피 단서를 찾았어요!');
+    }
     DAY.ok++; DAY.combo++; DAY.best = Math.max(DAY.best, DAY.combo);
-    const fast = !S.timer || el < 5000;
+    const fast = S.timer && el < 5000;
     const base = priceOf(DAY.menu);
     const tip = Math.round(base * (fast ? 0.5 : 0.15));
     const mult = (DAY.combo >= 10 ? 2 : DAY.combo >= 5 ? 1.5 : DAY.combo >= 3 ? 1.2 : 1) * (1 + attr() / 250) * (cust.vip ? 2 : 1) * (DAY.menu.id === S.rec ? 1.2 : 1);
@@ -312,6 +357,7 @@ function answer(i) {
     $('#bub-txt').textContent = cust.vip ? '…흥, 제법이군.' : ['우와, 맛있어요!', '딱 제 취향이에요!', '또 올게요!', '최고예요!'][Math.floor(Math.random() * 4)];
     $('#combo').textContent = DAY.combo >= 2 ? `${DAY.combo} 콤보` : '';
     hud();
+    $('#cust').classList.add('seated');
     setTimeout(leave, 1300);
   } else {
     DAY.combo = 0; S.rs += 2; S.rn++; DAY.rs += 2;
@@ -337,7 +383,11 @@ function leave() {
   DAY.i++;
   setTimeout(nextCustomer, 420);
 }
-$('#b-next').addEventListener('click', () => { snd('click'); leave(); });
+$('#b-next').addEventListener('click', e => {
+  e.currentTarget.style.display = 'none';
+  snd('click');
+  leave();
+});
 $('#b-hint').addEventListener('click', () => {
   if (DAY.hint <= 0 || LOCK) return;
   DAY.hint--; snd('click');
@@ -349,6 +399,10 @@ $('#b-hint').addEventListener('click', () => {
 
 function endDay() {
   const d = DAY; DAY = null;
+  if (d.festival && d.ok >= 3) {
+    S.festivalDone = true;
+    S.owned.c_cakestand = 1;
+  }
   S.best = Math.max(S.best, d.best);
   const n = d.q.length, avg = d.rs / n;
   const stars = avg >= 4.5 ? 3 : avg >= 3.5 ? 2 : 1;
@@ -356,7 +410,7 @@ function endDay() {
   const next = MENUS.find(m => m.day === S.day + 1);
   $('#res-box').innerHTML = `
     <p style="margin:0;text-align:center;font-size:14px;font-weight:700;color:#6E5A8E">${S.day}일째 영업 끝</p>
-    <h2 class="h" style="margin:2px 0 4px;text-align:center;font-size:32px">${d.ok === n ? '만점 영업!' : '오늘도 수고했어요!'}</h2>
+    <h2 class="h" style="margin:2px 0 4px;text-align:center;font-size:32px">${d.festival && S.festivalDone ? '구름이네 축제 성공!' : d.festival ? '축제 주문 다시 도전!' : d.ok === n ? '만점 영업!' : '오늘도 수고했어요!'}</h2>
     <div role="img" aria-label="별 3개 중 ${stars}개" style="display:flex;justify-content:center;gap:4px">${[1, 2, 3].map(k => starSvg(k <= stars)).join('')}</div>
     <div style="margin-top:8px">
       <div class="rrow"><span>찾아온 손님</span><span class="num">${n}명</span></div>
@@ -367,6 +421,8 @@ function endDay() {
       <div class="rrow" style="border:0;align-items:center"><span class="h" style="font-size:20px">오늘 번 코인</span><span class="num" style="font-size:26px;color:#B0603E">+${fmt(d.sales + d.tips)}</span></div>
     </div>
     ${d.wrong.length ? `<p style="margin:6px 0 0;padding:8px 12px;border-radius:12px;background:#FFF3D1;font-size:13px;line-height:1.5"><b>복습 노트</b> 틀린 주문 ${d.wrong.length}개는 이틀 뒤 손님이 다시 물어봐요.</p>` : ''}
+    ${d.festival ? `<p>${S.festivalDone ? "케이크 진열대를 받았어요. 꾸미기에서 배치해 보세요!" : "6개 주문 중 3개를 맞히면 축제를 마칠 수 있어요."}</p>` : ""}
+    ${d.wrong.length ? `<button class="btn" id="r-review" style="width:100%;margin-top:10px">오늘 틀린 주문 연습</button>` : ""}
     ${next ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700">내일부터 ${next.name} 해금 가능!</p>` : ''}
     <div style="display:flex;gap:10px;margin-top:14px">
       <button class="btn" id="r-deco" style="flex:1;background:var(--mint)">꾸미러 가기</button>
@@ -374,19 +430,50 @@ function endDay() {
     </div>`;
   $('#res').classList.add('on'); snd('day');
   S.day++;
-  const un = MENUS.filter(m => lvl(m.id)); S.rec = un[Math.floor(Math.random() * un.length)].id;
+  const result = $('#res-box').innerHTML;
   save();
   const after = to => { $('#res').classList.remove('on'); afterDay(to); };
-  $('#r-deco').onclick = () => after('s-deco');
-  $('#r-next').onclick = () => after('s-cafe');
+  function bindResult() {
+    $('#r-deco').onclick = () => after('s-deco');
+    $('#r-next').onclick = () => after('s-cafe');
+    if ($('#r-review')) $('#r-review').onclick = () => practice(0);
+  }
+  function practice(i) {
+    const order = d.wrong[i];
+    if (!order) {
+      $('#res-box').innerHTML = result;
+      bindResult();
+      return;
+    }
+    const answers = shuffle(order.a.slice());
+    $('#res-box').innerHTML = `<div class="practice">
+      <small>주문 연습 ${i + 1} / ${d.wrong.length}</small>
+      <h2 class="h">${esc(order.q)}</h2>
+      ${answers.map((answer, j) => `<button class="btn" data-choice="${j}">${esc(answer)}</button>`).join('')}
+      <p id="practice-feedback" role="status"></p>
+      <button class="btn" id="practice-next" hidden>다음</button>
+      <button class="btn" id="practice-close">정산으로 돌아가기</button>
+    </div>`;
+    $('#res-box').querySelectorAll('[data-choice]').forEach(button => {
+      button.onclick = () => {
+        const correct = answers[+button.dataset.choice] === order.a[0];
+        $('#practice-feedback').textContent = (correct ? '정답! ' : '정답은 ' + order.a[0] + '이에요. ') + order.e;
+        $('#res-box').querySelectorAll('[data-choice]').forEach(choice => { choice.disabled = true; });
+        $('#practice-next').hidden = false;
+      };
+    });
+    $('#practice-next').onclick = () => practice(i + 1);
+    $('#practice-close').onclick = () => practice(d.wrong.length);
+  }
+  bindResult();
 }
 function afterDay(to) {
   const go = () => { show(to); dayEvents(); };
   if (!S.clear && S.earned >= GOAL) {
     S.clear = true; save();
     show('s-cafe');
-    talk([['grandma', '세상에, 월세를 전부 모았구나!'], ['munji', '냐옹! 동네에 소문이 났어. 구름이네가 맛집이 됐대!'], ['haneul', '사장님, 축하해요! 저 앞으로도 매일 올게요.'], ['grandma', '네 할머니가 남긴 레시피 노트가 있단다. 다음 이야기는 곧 열릴 거야.']], () => {
-      $('#res-box').innerHTML = `<div style="text-align:center"><img class="px" src="${A(S.hero)}" alt="" width="144" height="144"><h2 class="h" style="margin:4px 0;font-size:30px">1장 클리어!</h2><p style="margin:0 0 6px;font-size:16px">구름이네가 <b>동네 카페 → 맛집</b>으로 올랐어요.</p><p style="margin:0;font-size:14px;line-height:1.5">체험판은 1장까지예요. 계속 영업하며 메뉴와 가구를 모두 모아 보세요.</p><button class="btn" id="r-cont" style="width:100%;margin-top:16px;background:var(--lemon)">계속 영업하기</button></div>`;
+    talk([['grandma', '세상에, 월세를 전부 모았구나!'], ['munji', '냐옹! 동네에 소문이 났어. 구름이네가 맛집이 됐대!'], ['haneul', '사장님, 축하해요! 저 앞으로도 매일 올게요.'], ['grandma', '네 할머니가 남긴 레시피 노트가 있단다. 손님들에게 물어보면 지워진 레시피를 완성할 수 있을 거야.']], () => {
+      $('#res-box').innerHTML = `<div style="text-align:center"><img class="px" src="${A(S.hero)}" alt="" width="144" height="144"><h2 class="h" style="margin:4px 0;font-size:30px">1장 클리어!</h2><p style="margin:0 0 6px;font-size:16px">구름이네가 <b>동네 카페 → 맛집</b>으로 올랐어요.</p><p style="margin:0;font-size:14px;line-height:1.5">레시피 노트를 열고 단골 손님들의 기억을 모아 보세요.</p><button class="btn" id="r-cont" style="width:100%;margin-top:16px;background:var(--lemon)">2장 시작</button></div>`;
       $('#res').classList.add('on'); snd('day');
       $('#r-cont').onclick = () => { $('#res').classList.remove('on'); show(to); };
     });
@@ -401,35 +488,61 @@ function dayEvents() {
 
 // ---------------------------------------------------------------- decorate
 let DCAT = 'table';
+let previewId = null;
 function renderDeco() {
-  $('#dscene').innerHTML = sceneHTML(false);
+  $('#dscene').innerHTML = sceneHTML(false, IT[previewId]);
   $('#d-coin').textContent = fmt(S.coins);
   const a = attr(); $('#d-attr').textContent = a; $('#d-abar').style.width = Math.min(100, a / 2) + '%';
   $('#d-cats').innerHTML = CATS.map(c => `<button role="tab" aria-selected="${c.id === DCAT}" data-c="${c.id}">${c.name}</button>`).join('');
+  const itemScroll = $('#d-items').scrollLeft;
   $('#d-items').innerHTML = ITEMS.filter(i => i.cat === DCAT).map(i => {
     const own = S.owned[i.id], on = S.placed[i.cat].includes(i.id);
     const pic = i.css ? `<span class="swatch" style="background:${i.css}"></span>` : `<img class="px" src="${A(i.id)}" alt="" width="64" height="64">`;
-    const btn = !own ? `<button class="btn" data-buy="${i.id}" ${S.coins < i.price ? 'disabled' : ''} style="background:var(--lemon)">${fmt(i.price)} 코인</button>`
-      : on ? `<button class="btn" data-off="${i.id}" ${i.cat === 'wallpaper' || i.cat === 'floor' ? 'disabled' : ''}>배치 중</button>`
-        : `<button class="btn" data-on="${i.id}" style="background:var(--mint)">배치하기</button>`;
-    return `<div class="item${on ? ' on' : ''}">${pic}<span class="nm">${i.name}</span><small>매력 +${i.attr}</small>${btn}</div>`;
+    return `<button class="item${on ? ' on' : ''}" data-preview="${i.id}" aria-pressed="${previewId === i.id}">${pic}<span class="nm">${i.name}</span><small>${on ? '배치 중' : own ? '보유' : fmt(i.price) + ' 코인'}</small></button>`;
   }).join('');
+  $('#d-items').scrollLeft = itemScroll;
+  const item = IT[previewId];
+  const confirm = $('#d-confirm');
+  confirm.disabled = !item || (!S.owned[item.id] && S.coins < item.price);
+  confirm.textContent = !item ? '가구를 골라 보세요' : S.placed[item.cat].includes(item.id) ? '배치 해제' :
+    S.owned[item.id] ? '배치하기' : `${fmt(item.price)} 코인으로 구매하고 배치`;
+  if (item && S.placed[item.cat].includes(item.id) && ['floor', 'wallpaper'].includes(item.cat)) {
+    confirm.disabled = true;
+    confirm.textContent = '배치 중';
+  }
 }
-function place(id) {
-  const it = IT[id], arr = S.placed[it.cat], n = CATS.find(c => c.id === it.cat).n;
-  if (arr.includes(id)) return;
-  if (arr.length >= n) arr.shift();
-  arr.push(id);
-}
-$('#d-cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { DCAT = b.dataset.c; snd('click'); renderDeco(); } });
+$('#d-cats').addEventListener('click', e => {
+  const button = e.target.closest('[data-c]');
+  if (!button) return;
+  DCAT = button.dataset.c;
+  previewId = null;
+  $('#d-items').scrollLeft = 0;
+  renderDeco();
+});
 $('#d-items').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.buy) {
-    const it = IT[b.dataset.buy]; if (S.coins < it.price) return;
-    S.coins -= it.price; S.owned[it.id] = 1; place(it.id); snd('buy'); toast(`${it.name} 구매! 매력 +${it.attr}`);
-  } else if (b.dataset.on) { place(b.dataset.on); snd('click'); }
-  else if (b.dataset.off) { const it = IT[b.dataset.off]; S.placed[it.cat] = S.placed[it.cat].filter(x => x !== it.id); snd('click'); }
-  save(); renderDeco();
+  const button = e.target.closest('[data-preview]');
+  if (!button) return;
+  previewId = button.dataset.preview;
+  renderDeco();
+});
+$('#d-confirm').addEventListener('click', e => {
+  if (e.currentTarget.disabled) return;
+  const item = IT[previewId];
+  const slots = S.placed[item.cat];
+  if (slots.includes(item.id)) {
+    S.placed[item.cat] = slots.filter(id => id !== item.id);
+  } else {
+    if (!S.owned[item.id]) {
+      S.coins -= item.price;
+      S.owned[item.id] = 1;
+    }
+    if (slots.length >= CATS.find(cat => cat.id === item.cat).n) slots.shift();
+    slots.push(item.id);
+  }
+  snd('buy');
+  previewId = null;
+  save();
+  renderDeco();
 });
 
 // ---------------------------------------------------------------- menu
@@ -520,6 +633,7 @@ function titleView() {
 }
 $('#b-start').addEventListener('click', () => { snd('click'); if (S.started) show('s-cafe'); else { renderSetup(); show('s-setup'); } });
 $('#b-new').addEventListener('click', () => ask('처음부터 새로 시작할까요?', () => { S = fresh(); save(); renderSetup(); show('s-setup'); }));
+$('#i-v2').addEventListener('change', e => { S.rec = e.target.value; save(); });
 $('#b-open').addEventListener('click', startDay);
 $('#t-deco').addEventListener('click', () => { snd('click'); show('s-deco'); });
 $('#t-menu').addEventListener('click', () => { snd('click'); show('s-menu'); });

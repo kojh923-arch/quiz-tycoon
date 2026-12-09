@@ -1,0 +1,58 @@
+#wrap { background: #e3ded2; }
+#stage { background: #f8f1e5; border-radius: 20px; }
+#s-cafe, #s-deco { --line: #46372b; --lemon: #f6d896; background: #f8f1e5; }
+.scene { isolation: isolate; background: #d9baa0; border-color: #8d6c53; }
+#dscene { top: 65px; height: 480px; }
+#dscene .floor { bottom: 0; }
+.wall { background-color: #edddc6; box-shadow: inset 0 -35px 0 #c9a685; }
+.floor { top: 205px; transform: perspective(220px) rotateX(18deg) scale(1.25); transform-origin: top; box-shadow: inset 0 9px 14px #5b392744; }
+.cafe-window {
+  position: absolute; left: 15px; top: 22px; width: 142px; height: 161px;
+  border: 7px solid #4b5542; border-bottom-width: 12px; border-radius: 47px 47px 2px 2px;
+  background: linear-gradient(90deg, transparent 47%, #4b5542 48% 52%, transparent 53%),
+    linear-gradient(0deg, transparent 42%, #4b5542 43% 46%, transparent 47%),
+    radial-gradient(ellipse at 11% 75%, #849b72 0 21%, transparent 22%),
+    radial-gradient(ellipse at 95% 80%, #9caf7e 0 29%, transparent 30%),
+    linear-gradient(#c5e1da, #fbf2bd);
+  box-shadow: 0 7px 0 #885b41, 5px 11px 14px #624c3c55;
+}
+.cafe-window::after { content: ''; position: absolute; inset: 4px; background: linear-gradient(133deg, transparent 30%, #fff7 31% 35%, transparent 36% 45%, #fff5 46% 55%, transparent 56%); }
+.cafe-sun { position: absolute; inset: 183px 110px 0 0; background: linear-gradient(118deg, #fff3bd46, transparent); clip-path: polygon(0 0, 51% 0, 100% 100%, 29% 100%); pointer-events: none; }
+.cafe-shelf {
+  position: absolute; left: 232px; top: 105px; width: 138px; height: 8px;
+  background: #8e583d; border-radius: 2px; box-shadow: 0 4px 4px #63443a55;
+}
+.cafe-shelf::before { content: ''; position: absolute; bottom: 8px; left: 23px; width: 16px; height: 18px; border-radius: 2px 2px 6px 6px; background: #faf0d8; box-shadow: 22px 0 #e0bb85, 53px 0 #faf0d8, 76px 0 #a0a890; }
+.cafe-board { position: absolute; z-index: 1; left: 219px; top: 24px; width: 145px; border: 5px solid #a3724d; border-radius: 5px; background: #344737; color: #f9edcf; text-align: center; padding: 5px; font: 20px Jua, sans-serif; }
+.cafe-rug { position: absolute; z-index: 1; top: 274px; left: 12px; width: 170px; height: 51px; border-radius: 45%; background: #e1b68b; border: 5px double #f2d9b6; transform: skewX(-19deg); }
+.scene .counter { z-index: 4; left: 190px; right: 8px; top: 191px; bottom: auto; height: 75px; border: 0; border-top: 13px solid #a77149; border-radius: 8px 5px 9px 9px; background: repeating-linear-gradient(90deg, #536145 0 30px, #414d38 31px 33px); box-shadow: 5px 10px 11px #35281d50; }
+.scene .counter::after { top: 0; height: 2px; background: #d7a576; }
+.espresso { position: absolute; z-index: 4; left: 205px; top: 160px; width: 53px; height: 34px; border-radius: 6px 6px 2px 2px; border-bottom: 5px solid #3f3d36; background: linear-gradient(#b6b7af 45%, #494c43 46% 80%, #bdbaac 81%); box-shadow: 0 3px 5px #221a1455; }
+.cafe-stock { position: absolute; z-index: 5; top: 153px; left: 339px; width: 40px; height: 40px; padding: 2px; border: 1px solid #d8c5a9; border-radius: 8px 8px 2px 2px; background: #fff7e698; }
+.barista { position: absolute; z-index: 3; top: 105px; left: 250px; width: 106px; height: 106px; }
+.starter-seat { position: absolute; z-index: 2; left: 36px; top: 231px; width: 42px; height: 56px; border: 5px solid #996a48; border-radius: 20px 20px 6px 6px; background: linear-gradient(transparent 45%, #98a581 46% 75%, transparent 76%); box-shadow: 73px 12px 0 -4px #ac7754; }
+.starter-table { position: absolute; z-index: 3; left: 45px; top: 243px; width: 109px; height: 31px; border-radius: 50%; background: #bd8b62; border-bottom: 5px solid #885b41; box-shadow: 0 9px 9px #57352455; }
+.starter-table::after { content: ''; position: absolute; top: 26px; left: 48px; width: 12px; height: 39px; border-radius: 2px 2px 5px 5px; background: #986746; }
+.scene .slot { filter: drop-shadow(2px 4px 4px #38251655); }
+.scene .preview { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #48765b); }
+#cust { left: 149px; top: 181px; width: 128px; height: 128px; z-index: 5; }
+#cust.seated { transform: translate(-94px, -10px) scale(.72); z-index: 2; }
+#cust.gone { transform: translateX(-300px); }
+#served { left: 264px; top: 150px; width: 51px; height: 51px; }
+#bubble { left: 40px; right: 40px; border-width: 1px; border-radius: 15px; background: #fff9ee; }
+#bubble::after { background: #fff9ee; border-width: 1px; }
+#bubble span { font-size: 16px; }
+#s-deco .drawer { background: #fff9ef; border: 1px solid #d1c0a5; box-shadow: 0 -9px 26px #3a2c2533; }
+#s-deco .grid { display: flex; overflow: auto hidden; min-height: 129px; padding-bottom: 4px; }
+#s-deco .item { flex: 0 0 105px; border: 1px solid #d4c0a6; min-height: 119px; }
+#s-deco .item[aria-pressed=true] { background: #e4ebdc; border: 2px solid #5f7754; }
+#s-deco .ctabs button[aria-selected=true] { background: #dce8d4; border-color: #5f7754; }
+#d-confirm { background: #426146; color: #fff; }
+#i-v2 { width: 100%; margin-top: 3px; border: 0; background: transparent; color: inherit; font: 19px Jua, sans-serif; }
+#qcard, #res-box { max-height: 100%; overflow-y: auto; }
+#panel { padding-bottom: 12px; }
+.practice { display: grid; gap: 9px; }
+.practice h2, .practice p { margin: 0; }
+.practice [hidden] { display: none; }
+.cafe-cake { position: absolute; z-index: 6; top: 152px; left: 346px; width: 31px; height: 40px; background: #f8ead9; border-radius: 8px; }
+#dscene .cafe-rug, #dscene .starter-seat, #dscene .starter-table, #dscene .slot { translate: 0 12px; }
