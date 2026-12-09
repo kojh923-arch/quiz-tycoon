@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>퀴즈 카페 타이쿤</title>
+<meta name="claude:search" content="퀴즈 카페 타이쿤은 손님 주문 속 문제를 맞혀 작은 카페를 키우는 파스텔 도트 경영 게임입니다. 4지선다 문제를 풀어 코인을 벌고, 메뉴를 강화하고, 가구를 사서 카페를 꾸밉니다. 초등 3~6학년 국어·수학·사회·과학·영어·상식 문제가 나오는 세로형 모바일 타이쿤 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 귀여운 동네 카페 게임 / IDEA: 카운터 너머 손님 주문서 / PICTURE: 도트 카페 장면
+   COLOUR+TYPE: 크림 바탕, 갈색 글자, 딸기·민트·하늘·레몬 / Jua 제목, Gowun Dodum 본문, DotGothic16 숫자
+   LAYOUT: 390×844 세로 무대를 화면에 맞춰 확대 */
+:root{--ink:#5B4033;--cream:#FFF6EC;--pink:#F7A8B8;--mint:#A8E0D1;--sky:#A9D4F5;--lemon:#FFE08A;--lav:#CDB8F0;--line:#5B4033}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#F3E6F7;overflow:hidden;color:var(--ink);font-family:'Gowun Dodum',sans-serif;user-select:none}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 20% 20%,#FFE4EC 0 18%,transparent 19%),radial-gradient(circle at 80% 70%,#DFF5EE 0 22%,transparent 23%),#F3E6F7}
+#stage{position:relative;width:390px;height:844px;flex:none;overflow:hidden;background:var(--cream);border-radius:26px;box-shadow:0 0 0 4px var(--line),0 18px 40px rgba(91,64,51,.25)}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+.scr{position:absolute;inset:0;display:none}.scr.on{display:block}
+.h{font-family:'Jua',sans-serif;font-weight:400}.num{font-family:'DotGothic16',sans-serif}
+button,.btn{font:inherit;color:var(--ink);cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:3px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 4px 0 var(--line);font-family:'Jua',sans-serif;font-size:18px;min-height:48px;padding:0 14px;transition:transform .06s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,button:focus-visible{outline:3px dashed #E07A72;outline-offset:3px}
+.pill{display:flex;align-items:center;gap:6px;height:38px;padding:0 10px;border:3px solid var(--line);border-radius:19px;background:#fff;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+<style>
+#s-title{background:#DDEFFC}
+.cloud{position:absolute;background:#fff;border-radius:20px}
+#logo{position:absolute;left:0;right:0;top:150px;text-align:center}
+#logo h1{margin:0;font-size:50px;line-height:1.02;text-shadow:3px 3px 0 #fff}
+#logo p{margin:0 0 6px;font-family:'Jua';font-size:17px;color:#6E86A8}
+.shop{position:absolute;left:45px;top:330px;width:300px;height:240px}
+.awn{position:absolute;left:8px;right:8px;top:0;height:46px;border:3px solid var(--line);border-radius:12px 12px 4px 4px;background:repeating-linear-gradient(90deg,var(--pink) 0 28px,#fff 28px 56px)}
+.front{position:absolute;left:20px;right:20px;top:43px;bottom:0;background:var(--cream);border:3px solid var(--line);border-top:0}
+#t-btns{position:absolute;left:30px;right:30px;top:662px;display:flex;flex-direction:column;gap:12px}
+.ground{position:absolute;left:0;right:0;top:566px;bottom:0;background:#BFE3C9;border-top:4px solid var(--line)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bob{animation:bob 1.6s steps(2) infinite}
+</style>
+<section class="scr on" id="s-title" aria-label="타이틀">
+  <div class="cloud" style="left:30px;top:70px;width:90px;height:26px"></div>
+  <div class="cloud" style="left:52px;top:56px;width:44px;height:30px"></div>
+  <div class="cloud" style="left:262px;top:110px;width:96px;height:24px"></div>
+  <div class="cloud" style="left:286px;top:96px;width:46px;height:28px"></div>
+  <div id="logo"><p>구름이네 영업 일지</p><h1 class="h">퀴즈 카페<br>타이쿤</h1></div>
+  <div class="ground"></div>
+  <div class="shop">
+    <div class="awn"></div>
+    <div class="front">
+      <div class="h" style="position:absolute;left:70px;top:10px;width:120px;height:30px;background:var(--mint);border:3px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:17px">구름이네</div>
+      <div style="position:absolute;left:14px;top:56px;width:72px;height:60px;background:#CDEBFF;border:3px solid var(--line);border-radius:6px"></div>
+      <div style="position:absolute;right:14px;top:56px;width:72px;height:60px;background:#CDEBFF;border:3px solid var(--line);border-radius:6px"></div>
+      <div style="position:absolute;left:103px;top:60px;width:50px;bottom:0;background:#C9A48E;border:3px solid var(--line);border-bottom:0;border-radius:25px 25px 0 0"></div>
+    </div>
+  </div>
+  <img id="t-hero" class="px bob" src="assets/heroine.png" alt="" style="position:absolute;left:24px;top:446px;width:192px;height:192px">
+  <img class="px bob" src="assets/munji.png" alt="" style="position:absolute;left:236px;top:500px;width:144px;height:144px;animation-delay:.4s">
+  <div id="t-btns">
+    <button class="btn" id="b-start" style="background:var(--lemon);min-height:60px;font-size:24px">영업 시작</button>
+    <button class="btn" id="b-new" style="font-size:16px">처음부터 하기</button>
+  </div>
+  <p style="position:absolute;left:0;right:0;bottom:12px;margin:0;text-align:center;font-size:13px;color:#4F6B55">로그인 없이 바로 시작 · 개인정보를 모으지 않아요</p>
+</section>
+
+<style>
+#s-setup{background:var(--cream);padding:40px 22px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{border:3px solid var(--line);border-radius:20px;background:#fff;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.card[aria-pressed=true]{background:#FFF3D1;box-shadow:0 0 0 4px var(--lemon)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seg button,.chips button{min-height:46px;border:3px solid #C9A48E;border-radius:14px;background:#fff;font-family:'Jua';font-size:17px}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{border-color:var(--line);background:var(--mint)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lbl{margin:18px 0 8px;font-family:'Jua';font-size:18px}
+</style>
+<section class="scr" id="s-setup" aria-label="시작 설정">
+  <h2 class="h" style="margin:0 0 4px;font-size:30px">카페 사장님 정하기</h2>
+  <p style="margin:0;font-size:15px">할머니의 카페를 이어받을 사장님을 골라 주세요.</p>
+  <div class="lbl">사장님</div>
+  <div class="pick">
+    <button class="card" data-hero="heroine" aria-pressed="true"><img class="px" src="assets/heroine.png" alt="" width="120" height="120"><span class="h" style="font-size:18px">구름 사장 (여)</span></button>
+    <button class="card" data-hero="hero" aria-pressed="false"><img class="px" src="assets/hero.png" alt="" width="120" height="120"><span class="h" style="font-size:18px">구름 사장 (남)</span></button>
+  </div>
+  <div class="lbl">학년 (문제 난이도)</div>
+  <div class="seg" id="setup-grade"></div>
+  <div class="lbl">나올 과목</div>
+  <div class="chips" id="setup-subj"></div>
+  <button class="btn" id="b-setup-ok" style="position:absolute;left:22px;right:22px;bottom:34px;background:var(--lemon);min-height:58px;font-size:22px">카페 문 열기</button>
+</section>
+
+<style>
+#hud{position:absolute;left:10px;right:10px;top:12px;display:flex;gap:6px;align-items:center;z-index:5}
+#goal{position:absolute;left:10px;right:10px;top:58px;height:22px;border:2px solid var(--line);border-radius:11px;background:#fff;overflow:hidden;z-index:5}
+#goal i{position:absolute;inset:0 auto 0 0;background:var(--mint);transition:width .5s}
+#goal span{position:relative;display:block;text-align:center;font-size:12px;line-height:18px;font-weight:700}
+.scene{position:absolute;left:0;top:88px;width:390px;height:360px;overflow:hidden;border-top:3px solid var(--line);border-bottom:3px solid var(--line)}
+.wall{position:absolute;left:0;right:0;top:0;height:236px}
+.floor{position:absolute;left:0;right:0;top:236px;bottom:0;border-top:3px solid rgba(91,64,51,.35)}
+.counter{position:absolute;left:0;right:0;top:300px;bottom:0;background:#C9A48E;border-top:4px solid var(--line);z-index:4}
+.counter::after{content:"";position:absolute;left:0;right:0;top:10px;height:4px;background:#B08A6E}
+.slot{position:absolute;z-index:2}
+.slot.fr{z-index:5}
+#cust{position:absolute;left:99px;top:150px;width:192px;height:192px;z-index:3;transition:transform .45s cubic-bezier(.3,1.4,.6,1),opacity .3s}
+#cust.out{transform:translateX(300px);opacity:0}
+#cust.gone{transform:translateX(-300px);opacity:0}
+#bubble{position:absolute;left:70px;right:70px;top:14px;z-index:6;background:#fff;border:3px solid var(--line);border-radius:18px;padding:9px 12px;transform-origin:50% 100%;transition:transform .2s,opacity .2s}
+#bubble.hide{transform:scale(.6);opacity:0}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;margin-left:-8px;background:#fff;border-right:3px solid var(--line);border-bottom:3px solid var(--line);transform:rotate(45deg)}
+#bubble b{display:block;font-size:12px;color:#8A6A58}
+#bubble span{font-family:'Jua';font-size:18px;line-height:1.3}
+#served{position:absolute;left:163px;top:270px;width:64px;height:64px;z-index:6;opacity:0;transform:scale(.3);transition:all .25s}
+#served.on{opacity:1;transform:scale(1)}
+.fx{position:absolute;z-index:20;font-family:'Jua';font-size:24px;pointer-events:none;animation:up 1s forwards;text-shadow:2px 2px 0 #fff}
+@keyframes up{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
+#panel{position:absolute;left:0;right:0;top:451px;bottom:0;padding:12px 14px}
+#idle .row{display:flex;gap:10px}
+.stat{flex:1;border:3px solid var(--line);border-radius:16px;padding:8px 12px;background:#fff}
+.stat small{display:block;font-size:12px;font-weight:700}.stat b{font-family:'Jua';font-weight:400;font-size:22px}
+#tabs{position:absolute;left:0;right:0;bottom:0;height:84px;background:#fff;border-top:3px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px 14px}
+#tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:'Jua';font-size:14px;border-radius:14px}
+#tabs button:active{background:#FFF3D1}
+#quiz{display:none}
+#qcard{border:3px solid var(--line);border-radius:18px;background:#fff;padding:10px 14px 12px}
+.tag{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:700;background:var(--lav)}
+#qtext{margin:6px 0 0;font-family:'Jua';font-size:21px;line-height:1.35;min-height:56px}
+#timer{height:12px;border:2px solid var(--line);border-radius:6px;background:#fff;overflow:hidden;margin:8px 2px}
+#timer i{display:block;height:100%;width:100%;background:var(--mint)}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#opts button{min-height:66px;border:3px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);font-family:'Jua';font-size:18px;line-height:1.2;padding:4px 8px}
+#opts button:nth-child(1){background:#FFE4EC}#opts button:nth-child(2){background:#DFF5EE}#opts button:nth-child(3){background:#FFF3D1}#opts button:nth-child(4){background:#E1F0FC}
+#opts button.ok{background:var(--mint)!important;outline:4px solid #3F8A6E}
+#opts button.no{background:#F4978E!important;opacity:.85}
+#opts button.dim{opacity:.3}
+#opts button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#qfoot{display:flex;gap:8px;align-items:center;margin-top:10px}
+#explain{display:none;position:absolute;left:14px;right:14px;top:318px;z-index:9;padding:10px 14px;border-radius:16px;background:#FFF3D1;border:3px solid var(--line);box-shadow:0 4px 0 var(--line);font-size:15px;line-height:1.45}
+</style>
+<section class="scr" id="s-cafe" aria-label="카페">
+  <div id="hud">
+    <div class="pill h" id="h-day">1일째</div>
+    <div class="pill" style="flex:1"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#FFE08A" stroke="#5B4033" stroke-width="2"/><path d="M10 6v8M7.5 8h5" stroke="#5B4033" stroke-width="1.8" stroke-linecap="round"/></svg><span class="num" id="h-coin">0</span></div>
+    <div class="pill" style="flex:1"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2L2.5 8l5.2-.7z" fill="#FFE08A" stroke="#5B4033" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="num" id="h-rate">-</span></div>
+    <div class="pill" style="flex:1" title="매력도"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s-7-4.4-7-9a3.8 3.8 0 0 1 7-2 3.8 3.8 0 0 1 7 2c0 4.6-7 9-7 9z" fill="#F7A8B8" stroke="#5B4033" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="num" id="h-attr">0</span></div>
+  </div>
+  <div id="goal"><i id="goal-bar" style="width:0"></i><span id="goal-txt"></span></div>
+  <div class="scene" id="scene"></div>
+  <div id="panel">
+    <div id="idle">
+      <div class="row">
+        <div class="stat" style="background:#FFE4EC"><small id="i-l1">오늘의 목표</small><b id="i-v1">손님 8명</b></div>
+        <div class="stat" style="background:#E1F0FC"><small id="i-l2">추천 메뉴</small><b id="i-v2">아메리카노</b></div>
+      </div>
+      <p id="i-msg" style="margin:10px 2px 0;font-size:14px;line-height:1.45;min-height:40px"></p>
+      <button class="btn" id="b-open" style="width:100%;margin-top:10px;background:var(--lemon);min-height:62px;font-size:24px">오늘 영업 시작</button>
+    </div>
+    <div id="quiz">
+      <div id="qcard">
+        <div style="display:flex;align-items:center;gap:8px"><span class="tag" id="qtag">수학</span><span style="font-size:12px;font-weight:700" id="qwho"></span><span class="num" style="margin-left:auto;font-size:14px" id="qcount">1/8</span></div>
+        <p id="qtext"></p>
+        <div id="timer"><i id="tbar"></i></div>
+        <div id="opts"></div>
+        <div id="qfoot">
+          <button class="btn" id="b-hint" style="font-size:15px;min-height:44px;flex:1"><img class="px" src="assets/munji.png" alt="" width="32" height="32">먼지 힌트 <span class="num" id="hint-n">1</span></button>
+          <button class="btn" id="b-next" style="display:none;flex:1;background:var(--lemon);font-size:17px;min-height:44px">다음 손님</button>
+          <span class="h" id="combo" style="font-size:16px;margin-left:auto"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="explain" role="status"></div>
+  <nav id="tabs" aria-label="메뉴">
+    <button id="t-deco"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h16v4H4zM6 18v3M18 18v3M6 14V9a6 6 0 0 1 12 0v5"/></svg>꾸미기</button>
+    <button id="t-menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></svg>메뉴</button>
+    <button id="t-book"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>도감</button>
+    <button id="t-set"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>설정</button>
+  </nav>
+</section>
+
+<style>
+.sub{background:var(--cream)}
+.subhead{position:absolute;left:14px;right:14px;top:12px;display:flex;align-items:center;gap:10px;z-index:6}
+.back{width:46px;height:46px;border-radius:23px;border:3px solid var(--line);background:#fff;display:grid;place-items:center;padding:0}
+.drawer{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--line);border-radius:24px 24px 0 0;padding:12px 14px 16px}
+.ctabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.ctabs button{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:2px solid #C9A48E;background:#fff;font-family:'Jua';font-size:15px}
+.ctabs button[aria-selected=true]{border-color:var(--line);background:var(--lemon)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;overflow-y:auto}
+.item{border:3px solid #C9A48E;border-radius:16px;background:#FFFDF9;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.item.on{border-color:var(--line);background:#FFF3D1}
+.item .nm{font-family:'Jua';font-size:15px}
+.item small{font-size:12px;font-weight:700}
+.item .btn{min-height:38px;font-size:14px;width:100%;box-shadow:0 3px 0 var(--line);border-radius:12px}
+.swatch{width:72px;height:48px;border:3px solid var(--line);border-radius:10px}
+.list{position:absolute;left:14px;right:14px;top:72px;bottom:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.mrow{display:flex;gap:12px;align-items:center;border:3px solid var(--line);border-radius:18px;background:#fff;padding:10px 12px}
+.mrow.lock{border-style:dashed;border-color:#C9A48E;background:#F8F2EC}
+.lv{display:inline-flex;gap:3px;vertical-align:middle}.lv i{width:10px;height:10px;border-radius:3px;border:2px solid var(--line);background:#fff}.lv i.f{background:var(--pink)}
+.sil{filter:brightness(0);opacity:.18}
+.bar{height:16px;border:2px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}.bar i{display:block;height:100%}
+</style>
+<section class="scr sub" id="s-deco" aria-label="꾸미기">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">카페 꾸미기</h2><div class="pill"><span class="num" id="d-coin">0</span> 코인</div></div>
+  <div class="scene" id="dscene" style="top:72px;height:330px"></div>
+  <div style="position:absolute;left:14px;right:14px;top:412px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700">매력도 <div class="bar" style="flex:1"><i id="d-abar" style="background:var(--pink)"></i></div><span class="num" id="d-attr">0</span></div>
+  <div class="drawer" style="top:442px;display:flex;flex-direction:column;gap:8px">
+    <div class="ctabs" role="tablist" id="d-cats"></div>
+    <div class="grid" id="d-items" style="flex:1"></div>
+  </div>
+</section>
+
+<section class="scr sub" id="s-menu" aria-label="메뉴 관리">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">메뉴 관리</h2><div class="pill"><span class="num" id="m-coin">0</span> 코인</div></div>
+  <div class="list" id="m-list"></div>
+</section>
+
+<section class="scr sub" id="s-book" aria-label="도감">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">도감</h2></div>
+  <div class="ctabs" role="tablist" id="b-tabs" style="position:absolute;left:14px;right:14px;top:70px"></div>
+  <div class="list" id="b-list" style="top:120px"></div>
+</section>
+
+<section class="scr sub" id="s-set" aria-label="설정" style="padding:72px 18px 18px">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">설정</h2></div>
+  <div class="lbl">학년 (문제 난이도)</div><div class="seg" id="set-grade"></div>
+  <div class="lbl">나올 과목</div><div class="chips" id="set-subj"></div>
+  <div class="lbl">게임</div>
+  <div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <button id="set-timer" aria-pressed="true">제한 시간</button>
+    <button id="set-sound" aria-pressed="true">효과음</button>
+  </div>
+  <div class="lbl">보호자 메모</div>
+  <p style="margin:0;font-size:14px;line-height:1.5">진행 상황은 이 기기에만 저장돼요. 이름·연락처 같은 개인정보는 모으지 않아요. 문제는 틀려도 게임이 끝나지 않고, 틀린 문제는 며칠 뒤 다시 나와 복습이 돼요.</p>
+  <button class="btn" id="b-reset" style="width:100%;margin-top:22px;font-size:16px">처음부터 다시 하기</button>
+</section>
+
+<style>
+.ov{position:absolute;inset:0;z-index:40;display:none;background:rgba(91,64,51,.45)}
+.ov.on{display:block}
+.sheet{position:absolute;left:16px;right:16px;border:3px solid var(--line);border-radius:24px;background:#fff;padding:16px}
+#dlg .sheet{bottom:20px;min-height:170px;padding:16px 16px 14px 124px;cursor:pointer}
+#dlg img{position:absolute;left:8px;bottom:12px;width:112px;height:112px}
+#dlg b{font-family:'Jua';font-weight:400;font-size:16px;display:inline-block;padding:2px 10px;border-radius:10px;background:var(--lav)}
+#dlg p{margin:8px 0 0;font-size:17px;line-height:1.5;min-height:76px}
+#dlg small{position:absolute;right:16px;bottom:10px;font-size:12px;font-weight:700;color:#8A6A58}
+.rrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:2px dashed #E6D6C8;font-size:16px}
+#toast{position:absolute;left:50%;top:400px;z-index:50;transform:translate(-50%,20px);opacity:0;transition:.25s;background:#fff;border:3px solid var(--line);border-radius:16px;padding:8px 14px;font-family:'Jua';font-size:16px;white-space:nowrap;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="ov" id="dlg" role="dialog" aria-label="대화"><div class="sheet" id="dlg-box"><img class="px" id="dlg-img" alt=""><b id="dlg-who"></b><p id="dlg-txt"></p><small>눌러서 계속</small></div></div>
+<div class="ov" id="res" role="dialog" aria-label="영업 결과"><div class="sheet" style="top:56px;padding:18px 20px" id="res-box"></div></div>
+<div class="ov" id="ask" role="dialog" aria-label="확인"><div class="sheet" style="top:300px;text-align:center"><p class="h" id="ask-txt" style="font-size:20px;margin:6px 0 16px"></p><div style="display:flex;gap:10px"><button class="btn" id="ask-no" style="flex:1">취소</button><button class="btn" id="ask-yes" style="flex:1;background:#F4978E">확인</button></div></div></div>
+<div id="toast" role="status"></div>
+
+</div></div>
+<script src="questions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

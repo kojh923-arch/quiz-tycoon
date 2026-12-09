@@ -1,0 +1,538 @@
+{
+const $ = s => document.querySelector(s);
+const A = n => `assets/${n}.png`;
+const SUBJ = ['수학', '국어', '사회', '과학', '영어', '상식'];
+const GOAL = 3000;
+const PER_DAY = 8;
+
+const CUST = {
+  haneul: { name: '하늘이', desc: '시험을 앞둔 성실한 학생. 매일 찾아오는 첫 단골.' },
+  grandma: { name: '옆집 할머니', desc: '할머니의 오랜 친구. 구름이네의 비밀을 알고 있다.' },
+  rival: { name: '강도윤 사장', desc: '건너편 대형 카페 브라운빈 사장. 5일마다 와서 어려운 주문을 한다.', vip: true },
+  munji: { name: '먼지', desc: '수다쟁이 길고양이. 하루 한 번 힌트를 준다.' },
+  c_daon: { name: '꼬마 다온', desc: '리본이 자랑인 꼬마 손님. 달콤한 메뉴를 좋아한다.' },
+  c_minsu: { name: '회사원 민수', desc: '출근길에 들르는 바쁜 회사원.' },
+  c_jiwoo: { name: '책벌레 지우', desc: '창가에서 책 읽기를 좋아하는 손님.' },
+  c_junho: { name: '축구왕 준호', desc: '연습 끝나고 시원한 음료를 찾는 손님.' },
+  c_sora: { name: '노래쟁이 소라', desc: '카페 음악에 맞춰 흥얼거리는 손님.' },
+  c_grandpa: { name: '바둑 할아버지', desc: '천천히 차를 마시며 바둑 이야기를 하는 손님.' },
+};
+const GEN = ['c_daon', 'c_minsu', 'c_jiwoo', 'c_junho', 'c_sora', 'c_grandpa'];
+
+const MENUS = [
+  { id: 'americano', name: '아메리카노', price: 20, day: 1, cost: 0 },
+  { id: 'strawberry', name: '딸기라떼', price: 30, day: 2, cost: 150 },
+  { id: 'lemon', name: '레몬에이드', price: 32, day: 3, cost: 220 },
+  { id: 'muffin', name: '초코머핀', price: 40, day: 4, cost: 350 },
+  { id: 'cloudcake', name: '구름케이크', price: 60, day: 6, cost: 600 },
+  { id: 'rainbow', name: '무지개 에이드', price: 80, day: 8, cost: 900 },
+];
+const LVM = [1, 1.4, 1.9];
+
+const CATS = [
+  { id: 'table', name: '테이블', n: 2 }, { id: 'lamp', name: '천장', n: 2 }, { id: 'wall', name: '벽 장식', n: 2 },
+  { id: 'plant', name: '화분·스탠드', n: 2 }, { id: 'counter', name: '카운터', n: 1 },
+  { id: 'wallpaper', name: '벽지', n: 1 }, { id: 'floor', name: '바닥', n: 1 },
+];
+const ITEMS = [
+  ['t_round', 'table', '레몬 원형 테이블', 150, 10], ['t_wood', 'table', '원목 테이블', 220, 14], ['t_bar', 'table', '창가 바 테이블', 320, 18], ['t_sofa', 'table', '라벤더 소파', 480, 26],
+  ['l_pendant', 'lamp', '민트 펜던트등', 120, 8], ['l_string', 'lamp', '알전구 줄조명', 200, 12], ['p_hanging', 'lamp', '행잉 화분', 260, 15], ['l_star', 'lamp', '별 조명', 420, 24],
+  ['w_clock', 'wall', '민트 벽시계', 100, 7], ['w_frame', 'wall', '풍경 액자', 160, 10], ['w_board', 'wall', '메뉴 칠판', 240, 14], ['w_shelf', 'wall', '책 선반', 340, 19],
+  ['p_cactus', 'plant', '선인장 화분', 90, 6], ['p_tulip', 'plant', '튤립 화분', 150, 9], ['l_stand', 'plant', '딸기 스탠드', 230, 13], ['p_monstera', 'plant', '몬스테라', 380, 21],
+  ['c_flower', 'counter', '꽃병', 110, 7], ['c_catbed', 'counter', '고양이 쿠션', 200, 12], ['c_record', 'counter', '레코드 플레이어', 360, 20], ['c_cakestand', 'counter', '케이크 진열대', 520, 28],
+  ['wp_cream', 'wallpaper', '크림 벽지', 0, 0, '#F6E3D3'],
+  ['wp_berry', 'wallpaper', '딸기 체크', 260, 15, 'repeating-conic-gradient(#FFE4EC 0 25%,#FFF6F8 0 50%) 0 0/32px 32px'],
+  ['wp_sky', 'wallpaper', '하늘 줄무늬', 300, 17, 'repeating-linear-gradient(90deg,#E1F0FC 0 18px,#F4FAFF 18px 36px)'],
+  ['wp_mint', 'wallpaper', '민트 땡땡이', 340, 19, 'radial-gradient(circle,#A8E0D1 3px,transparent 4px) 0 0/22px 22px,#EFFAF6'],
+  ['wp_night', 'wallpaper', '별밤 라벤더', 560, 30, 'radial-gradient(circle,#FFF3B8 2px,transparent 3px) 0 0/30px 30px,radial-gradient(circle,#fff 1.5px,transparent 2.5px) 15px 15px/30px 30px,#CDB8F0'],
+  ['fl_wood', 'floor', '원목 마루', 0, 0, 'repeating-linear-gradient(0deg,#E8CBB0 0 14px,#D9B596 14px 16px)'],
+  ['fl_check', 'floor', '딸기 체크 타일', 220, 12, 'repeating-conic-gradient(#fff 0 25%,#F7B7C6 0 50%) 0 0/28px 28px'],
+  ['fl_sky', 'floor', '하늘 타일', 300, 16, 'repeating-conic-gradient(#fff 0 25%,#A9D4F5 0 50%) 0 0/28px 28px'],
+].map(([id, cat, name, price, attr, css]) => ({ id, cat, name, price, attr, css }));
+const IT = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const POS = {
+  lamp: [[6, -4, 72], [312, -4, 72]], wall: [[10, 74, 72], [308, 74, 72]],
+  table: [[-10, 146, 96], [304, 146, 96]], plant: [[70, 232, 72], [246, 232, 72]], counter: [[4, 246, 64]],
+};
+
+const LINES = {
+  haneul: ['저 다음 주에 수학 시험이에요… 달달한 걸로 힘내고 싶어요.', '어제 마시고 공부가 잘 됐어요! 오늘도 부탁해요.', '저 여기 단골 해도 돼요? 분위기가 너무 좋아요.', '시험 망치면 어떡하죠… 오늘도 암호 풀어 주세요.', '건너편에 큰 카페 생겼던데, 전 여기가 더 좋아요!', '오늘 시험 봤어요! 결과는… 아직 비밀이에요.', '수학 90점 받았어요! 사장님 덕분이에요!'],
+  haneulAfter: ['오늘도 왔어요! 친구들한테 여기 소문냈어요.', '공부하다 막히면 여기 와요. 머리가 맑아져요.'],
+  grandma: ['어이구, 손님이 늘었구나.', '네 할머니가 이 자리에서 40년을 일했단다.', '오늘은 어떤 맛일지 궁금하구나.'],
+  rival: ['흥, 이런 작은 카페가 버틸 수 있을까?', '우리 가게가 훨씬 낫지만… 한번 먹어 주지.', '이번 문제는 쉽지 않을걸?'],
+  gen: ['맛있게 부탁해요!', '오늘 처음 와 봤어요!', '친구가 여기 맛집이래요!', '주문 암호도 풀어 주세요!', '기대돼요!', '창가 자리 좋네요.'],
+};
+
+// ---------------------------------------------------------------- state
+const KEY = 'qct-save-v1';
+const fresh = () => ({
+  v: 1, started: false, hero: 'heroine', grade: 4, subj: Object.fromEntries(SUBJ.map(s => [s, true])),
+  timer: true, sound: true, day: 1, coins: 120, earned: 0, rs: 0, rn: 0, best: 0,
+  menus: { americano: 1 }, owned: { wp_cream: 1, fl_wood: 1, w_clock: 1, p_cactus: 1 },
+  placed: { table: [], lamp: [], wall: ['w_clock'], plant: ['p_cactus'], counter: [], wallpaper: ['wp_cream'], floor: ['fl_wood'] },
+  met: {}, st: {}, review: [], clear: false, seen: {}, rec: 'americano',
+});
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || S.v !== 1) S = fresh();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const attr = () => Object.values(S.placed).flat().reduce((a, id) => a + (IT[id] ? IT[id].attr : 0), 0);
+const lvl = id => S.menus[id] || 0;
+const priceOf = m => Math.round(m.price * LVM[Math.max(0, lvl(m.id) - 1)]);
+const upCost = m => Math.round(Math.max(m.cost, 100) * [0, 0.8, 1.6][lvl(m.id)]);
+const fmt = n => n.toLocaleString('ko-KR');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------------------------------------------------------------- sound
+let AC = null;
+function snd(type) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = { click: [[660, .05]], coin: [[988, .07], [1319, .12]], ok: [[784, .08], [988, .08], [1175, .16]], no: [[262, .12], [208, .2]], buy: [[523, .06], [659, .06], [784, .12]], day: [[523, .1], [659, .1], [784, .1], [1047, .25]] }[type] || [];
+    let t = AC.currentTime;
+    for (const [f, d] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type === 'no' ? 'triangle' : 'square';
+      o.frequency.value = f; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); t += d * .9;
+    }
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- screens
+function show(id) {
+  document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+  if (id === 's-cafe') renderCafe();
+  if (id === 's-deco') renderDeco();
+  if (id === 's-menu') renderMenu();
+  if (id === 's-book') renderBook();
+  if (id === 's-set') renderSet();
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800);
+}
+function fx(text, x, y, color) {
+  const d = document.createElement('div'); d.className = 'fx'; d.textContent = text;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = color || '#B0603E';
+  $('#stage').appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+function ask(text, yes) {
+  $('#ask-txt').textContent = text; $('#ask').classList.add('on');
+  $('#ask-yes').onclick = () => { $('#ask').classList.remove('on'); yes(); };
+  $('#ask-no').onclick = () => $('#ask').classList.remove('on');
+}
+
+// dialogue
+let DQ = [], DCB = null;
+function talk(lines, cb) { DQ = lines.slice(); DCB = cb; $('#dlg').classList.add('on'); nextLine(); }
+function nextLine() {
+  const l = DQ.shift();
+  if (!l) { $('#dlg').classList.remove('on'); const c = DCB; DCB = null; if (c) c(); return; }
+  const who = l[0] === 'me' ? S.hero : l[0];
+  $('#dlg-img').src = A(who);
+  $('#dlg-who').textContent = l[0] === 'me' ? '나' : CUST[who].name;
+  $('#dlg-txt').textContent = l[1];
+  snd('click');
+}
+$('#dlg').addEventListener('click', nextLine);
+
+// ---------------------------------------------------------------- scene
+function sceneHTML(withCust) {
+  const wp = IT[S.placed.wallpaper[0]] || IT.wp_cream, fl = IT[S.placed.floor[0]] || IT.fl_wood;
+  let h = `<div class="wall" style="background:${wp.css}"></div><div class="floor" style="background:${fl.css}"></div>`;
+  for (const cat of ['lamp', 'wall', 'table', 'plant', 'counter']) {
+    S.placed[cat].forEach((id, i) => {
+      const p = POS[cat][i]; if (!p) return;
+      const front = cat === 'plant' || cat === 'counter';
+      h += `<img class="px slot${front ? ' fr' : ''}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
+    });
+  }
+  if (withCust) h += `<img class="px out" id="cust" alt=""><div id="bubble" class="hide"><b id="bub-who"></b><span id="bub-txt"></span></div><img class="px" id="served" alt="">`;
+  h += `<div class="counter"></div><img class="px slot fr bob" src="${A('munji')}" alt="카운터 위 고양이 먼지" style="left:330px;top:250px;width:56px;height:56px;z-index:6">`;
+  return h;
+}
+
+function hud() {
+  $('#h-day').textContent = `${S.day}일째`;
+  $('#h-coin').textContent = fmt(S.coins);
+  $('#h-rate').textContent = S.rn ? (S.rs / S.rn).toFixed(1) : '-';
+  $('#h-attr').textContent = attr();
+  const p = S.clear ? 1 : Math.min(1, S.earned / GOAL);
+  $('#goal-bar').style.width = (p * 100) + '%';
+  $('#goal-txt').textContent = S.clear ? '1장 클리어 · 구름이네는 이제 맛집!' : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
+}
+
+function renderCafe() {
+  $('#scene').innerHTML = sceneHTML(true);
+  hud();
+  if (!DAY) idleView();
+}
+
+function idleView() {
+  $('#explain').style.display = 'none';
+  $('#idle').style.display = 'block'; $('#quiz').style.display = 'none'; $('#tabs').style.display = 'grid';
+  const unlocked = MENUS.filter(m => lvl(m.id));
+  if (!unlocked.find(m => m.id === S.rec)) S.rec = 'americano';
+  $('#i-l1').textContent = '오늘 올 손님'; $('#i-v1').textContent = `${PER_DAY + (S.day >= 5 && S.day % 5 === 0 ? 1 : 0)}명`;
+  $('#i-l2').textContent = '오늘의 추천 (+20%)'; $('#i-v2').textContent = MENUS.find(m => m.id === S.rec).name;
+  const a = attr();
+  const cheap = ITEMS.filter(i => !S.owned[i.id]).sort((x, y) => x.price - y.price)[0];
+  const canUnlock = MENUS.find(m => !lvl(m.id) && S.day >= m.day && S.coins >= m.cost);
+  let msg = '손님 주문 속 문제를 맞히면 음료가 맛있어져요. 빨리 맞힐수록 팁이 커져요.';
+  if (S.day >= 5 && S.day % 5 === 0) msg = '오늘은 라이벌 강도윤 사장이 오는 날! 맞히면 팁이 두 배예요.';
+  else if (canUnlock) msg = `${canUnlock.name}를 해금할 수 있어요. 아래 메뉴 탭에서 열어 보세요.`.replace('머핀를', '머핀을');
+  else if (cheap && S.coins >= cheap.price && a < 40) msg = '코인이 모였어요. 꾸미기에서 가구를 사면 매력도가 올라 팁이 늘어요.';
+  $('#i-msg').textContent = msg;
+}
+
+// ---------------------------------------------------------------- day loop
+let DAY = null, Q = null, T0 = 0, RAF = 0, LOCK = false;
+function buildQueue() {
+  const q = [];
+  if (S.day === 1) q.push('grandma');
+  q.push('haneul');
+  if (S.day > 1 && S.day % 3 === 0) q.push('grandma');
+  const g = shuffle(GEN.slice());
+  let i = 0;
+  while (q.length < PER_DAY) q.push(g[i++ % g.length]);
+  const head = q.shift();
+  const rest = shuffle(q);
+  const out = [head, ...rest];
+  if (S.day >= 5 && S.day % 5 === 0) out.push('rival');
+  return out;
+}
+function startDay() {
+  snd('day');
+  DAY = { q: buildQueue(), i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
+  $('#idle').style.display = 'none'; $('#tabs').style.display = 'none'; $('#quiz').style.display = 'block';
+  $('#qcard').style.visibility = 'hidden';
+  nextCustomer();
+}
+function pickMenu() {
+  const un = MENUS.filter(m => lvl(m.id));
+  const w = un.map((m, i) => 1 + i * 0.6 + (m.id === S.rec ? 1 : 0));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < un.length; i++) { r -= w[i]; if (r <= 0) return un[i]; }
+  return un[0];
+}
+const usedIds = new Set();
+function pickQ(cid) {
+  const di = S.review.findIndex(x => x.due <= S.day);
+  if (di >= 0 && Math.random() < 0.6) { const it = S.review.splice(di, 1)[0]; return Object.assign(it.q, { review: true }); }
+  const on = SUBJ.filter(s => S.subj[s]);
+  const g = cid === 'rival' ? Math.min(6, S.grade + 1) : S.grade;
+  let s = (cid === 'haneul' && S.subj['수학']) ? '수학' : on[Math.floor(Math.random() * on.length)];
+  if (s === '수학' && Math.random() < 0.75) return mathQ(g);
+  let pool = BANK.map((b, i) => [b, i]).filter(([b, i]) => b[0] === s && b[1] <= g && !usedIds.has(i));
+  if (!pool.length) pool = BANK.map((b, i) => [b, i]).filter(([b]) => on.includes(b[0]) && b[1] <= g && b[0] !== '수학');
+  if (!pool.length) return mathQ(g);
+  const [b, i] = pool[Math.floor(Math.random() * pool.length)];
+  usedIds.add(i);
+  if (usedIds.size > BANK.length * 0.7) usedIds.clear();
+  return { s: b[0], q: b[2], a: b.slice(3, 7), e: b[7], id: 'b:' + i };
+}
+function lineFor(cid) {
+  if (cid === 'haneul') return S.day <= LINES.haneul.length ? LINES.haneul[S.day - 1] : LINES.haneulAfter[S.day % 2];
+  const L = LINES[cid] || LINES.gen;
+  return L[Math.floor(Math.random() * L.length)];
+}
+function nextCustomer() {
+  if (DAY.i >= DAY.q.length) return endDay();
+  const cid = DAY.q[DAY.i];
+  const c = $('#cust');
+  c.style.transition = 'none'; c.className = 'px out'; c.src = A(cid); c.alt = CUST[cid].name;
+  $('#served').classList.remove('on');
+  void c.offsetWidth; c.style.transition = '';
+  setTimeout(() => { c.className = 'px'; }, 30);
+  if (!S.met[cid]) { S.met[cid] = 1; setTimeout(() => toast(`새 손님 도감: ${CUST[cid].name}`), 500); }
+  DAY.menu = pickMenu();
+  Q = pickQ(cid); Q.cid = cid;
+  setTimeout(() => {
+    $('#bub-who').textContent = `${CUST[cid].name} · 주문: ${DAY.menu.name}${CUST[cid].vip ? ' (VIP)' : ''}`;
+    $('#bub-txt').textContent = lineFor(cid);
+    $('#bubble').classList.remove('hide');
+    showQuiz();
+  }, 480);
+}
+function showQuiz() {
+  LOCK = false;
+  $('#qcard').style.visibility = 'visible';
+  $('#qtag').textContent = Q.review ? `${Q.s} · 복습` : Q.s;
+  $('#qwho').textContent = '주문 암호';
+  $('#qcount').textContent = `${DAY.i + 1}/${DAY.q.length}`;
+  $('#qtext').textContent = Q.q;
+  $('#explain').style.display = 'none'; $('#timer').style.display = 'block';
+  $('#b-next').style.display = 'none'; $('#b-hint').style.display = 'flex';
+  $('#b-hint').disabled = DAY.hint <= 0; $('#hint-n').textContent = DAY.hint;
+  $('#combo').textContent = DAY.combo >= 2 ? `${DAY.combo} 콤보` : '';
+  Q.opts = shuffle(Q.a.slice());
+  $('#opts').innerHTML = Q.opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
+  T0 = performance.now();
+  cancelAnimationFrame(RAF);
+  $('#timer').style.visibility = S.timer ? 'visible' : 'hidden';
+  if (S.timer) tick();
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function tick() {
+  const lim = 15000, el = performance.now() - T0, p = Math.max(0, 1 - el / lim);
+  const b = $('#tbar'); b.style.width = (p * 100) + '%'; b.style.background = p < .3 ? '#F4978E' : p < .6 ? '#FFE08A' : '#A8E0D1';
+  if (p <= 0) return answer(-1);
+  RAF = requestAnimationFrame(tick);
+}
+$('#opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) answer(+b.dataset.i); });
+function answer(i) {
+  if (LOCK) return; LOCK = true;
+  cancelAnimationFrame(RAF);
+  const el = performance.now() - T0;
+  const good = i >= 0 && Q.opts[i] === Q.a[0];
+  const btns = [...$('#opts').children];
+  btns.forEach((b, k) => { b.disabled = true; if (Q.opts[k] === Q.a[0]) b.classList.add('ok'); else if (k === i) b.classList.add('no'); else b.classList.add('dim'); });
+  const st = S.st[Q.s] || (S.st[Q.s] = [0, 0]); st[1]++;
+  $('#b-hint').style.display = 'none';
+  const cust = CUST[Q.cid];
+  if (good) {
+    st[0]++;
+    DAY.ok++; DAY.combo++; DAY.best = Math.max(DAY.best, DAY.combo);
+    const fast = !S.timer || el < 5000;
+    const base = priceOf(DAY.menu);
+    const tip = Math.round(base * (fast ? 0.5 : 0.15));
+    const mult = (DAY.combo >= 10 ? 2 : DAY.combo >= 5 ? 1.5 : DAY.combo >= 3 ? 1.2 : 1) * (1 + attr() / 250) * (cust.vip ? 2 : 1) * (DAY.menu.id === S.rec ? 1.2 : 1);
+    const sale = Math.round(base * mult), tipT = Math.round(tip * mult);
+    DAY.sales += sale; DAY.tips += tipT;
+    S.coins += sale + tipT; S.earned += sale + tipT;
+    const star = fast ? 5 : 4; S.rs += star; S.rn++; DAY.rs += star;
+    $('#served').src = A('m_' + DAY.menu.id); $('#served').classList.add('on');
+    snd('ok'); setTimeout(() => snd('coin'), 250);
+    fx(`+${sale + tipT}`, 170, 300);
+    if (DAY.combo >= 3) fx(`${DAY.combo} 콤보!`, 140, 250, '#E07A72');
+    $('#bub-txt').textContent = cust.vip ? '…흥, 제법이군.' : ['우와, 맛있어요!', '딱 제 취향이에요!', '또 올게요!', '최고예요!'][Math.floor(Math.random() * 4)];
+    $('#combo').textContent = DAY.combo >= 2 ? `${DAY.combo} 콤보` : '';
+    hud();
+    setTimeout(leave, 1300);
+  } else {
+    DAY.combo = 0; S.rs += 2; S.rn++; DAY.rs += 2;
+    DAY.wrong.push(Q);
+    const rq = { s: Q.s, q: Q.q, a: Q.a, e: Q.e, id: Q.id };
+    S.review.push({ due: S.day + 2, q: rq });
+    if (S.review.length > 30) S.review.shift();
+    snd('no');
+    $('#bub-txt').textContent = i < 0 ? '어라, 너무 오래 걸리네요…' : '음… 이건 제가 주문한 맛이 아니에요.';
+    $('#explain').innerHTML = `<b>정답: ${esc(Q.a[0])}</b><br>${esc(Q.e)}<br><span style="font-size:12px">이틀 뒤 손님이 다시 물어볼 거예요.</span>`;
+    $('#explain').style.display = 'block';
+    $('#b-next').style.display = 'flex';
+    $('#combo').textContent = '';
+    hud();
+  }
+  save();
+}
+function leave() {
+  $('#explain').style.display = 'none';
+  $('#bubble').classList.add('hide');
+  $('#cust').className = 'px gone';
+  $('#served').classList.remove('on');
+  DAY.i++;
+  setTimeout(nextCustomer, 420);
+}
+$('#b-next').addEventListener('click', () => { snd('click'); leave(); });
+$('#b-hint').addEventListener('click', () => {
+  if (DAY.hint <= 0 || LOCK) return;
+  DAY.hint--; snd('click');
+  const wrong = [...$('#opts').children].filter((b, k) => Q.opts[k] !== Q.a[0]);
+  shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('dim'); });
+  $('#b-hint').disabled = true; $('#hint-n').textContent = DAY.hint;
+  toast('먼지: 냐옹, 둘 중 하나야!');
+});
+
+function endDay() {
+  const d = DAY; DAY = null;
+  S.best = Math.max(S.best, d.best);
+  const n = d.q.length, avg = d.rs / n;
+  const stars = avg >= 4.5 ? 3 : avg >= 3.5 ? 2 : 1;
+  const starSvg = on => `<svg width="38" height="38" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2L10 14.3l-4.6 2.5.9-5.2L2.5 8l5.2-.7z" fill="${on ? '#FFE08A' : '#EFE6DD'}" stroke="#5B4033" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const next = MENUS.find(m => m.day === S.day + 1);
+  $('#res-box').innerHTML = `
+    <p style="margin:0;text-align:center;font-size:14px;font-weight:700;color:#6E5A8E">${S.day}일째 영업 끝</p>
+    <h2 class="h" style="margin:2px 0 4px;text-align:center;font-size:32px">${d.ok === n ? '만점 영업!' : '오늘도 수고했어요!'}</h2>
+    <div role="img" aria-label="별 3개 중 ${stars}개" style="display:flex;justify-content:center;gap:4px">${[1, 2, 3].map(k => starSvg(k <= stars)).join('')}</div>
+    <div style="margin-top:8px">
+      <div class="rrow"><span>찾아온 손님</span><span class="num">${n}명</span></div>
+      <div class="rrow"><span>맞힌 주문</span><span class="num">${d.ok} / ${n}</span></div>
+      <div class="rrow"><span>최고 콤보</span><span class="num">${d.best}</span></div>
+      <div class="rrow"><span>매출</span><span class="num">+${fmt(d.sales)}</span></div>
+      <div class="rrow"><span>팁</span><span class="num">+${fmt(d.tips)}</span></div>
+      <div class="rrow" style="border:0;align-items:center"><span class="h" style="font-size:20px">오늘 번 코인</span><span class="num" style="font-size:26px;color:#B0603E">+${fmt(d.sales + d.tips)}</span></div>
+    </div>
+    ${d.wrong.length ? `<p style="margin:6px 0 0;padding:8px 12px;border-radius:12px;background:#FFF3D1;font-size:13px;line-height:1.5"><b>복습 노트</b> 틀린 주문 ${d.wrong.length}개는 이틀 뒤 손님이 다시 물어봐요.</p>` : ''}
+    ${next ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700">내일부터 ${next.name} 해금 가능!</p>` : ''}
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn" id="r-deco" style="flex:1;background:var(--mint)">꾸미러 가기</button>
+      <button class="btn" id="r-next" style="flex:1;background:var(--lemon)">다음 날로</button>
+    </div>`;
+  $('#res').classList.add('on'); snd('day');
+  S.day++;
+  const un = MENUS.filter(m => lvl(m.id)); S.rec = un[Math.floor(Math.random() * un.length)].id;
+  save();
+  const after = to => { $('#res').classList.remove('on'); afterDay(to); };
+  $('#r-deco').onclick = () => after('s-deco');
+  $('#r-next').onclick = () => after('s-cafe');
+}
+function afterDay(to) {
+  const go = () => { show(to); dayEvents(); };
+  if (!S.clear && S.earned >= GOAL) {
+    S.clear = true; save();
+    show('s-cafe');
+    talk([['grandma', '세상에, 월세를 전부 모았구나!'], ['munji', '냐옹! 동네에 소문이 났어. 구름이네가 맛집이 됐대!'], ['haneul', '사장님, 축하해요! 저 앞으로도 매일 올게요.'], ['grandma', '네 할머니가 남긴 레시피 노트가 있단다. 다음 이야기는 곧 열릴 거야.']], () => {
+      $('#res-box').innerHTML = `<div style="text-align:center"><img class="px" src="${A(S.hero)}" alt="" width="144" height="144"><h2 class="h" style="margin:4px 0;font-size:30px">1장 클리어!</h2><p style="margin:0 0 6px;font-size:16px">구름이네가 <b>동네 카페 → 맛집</b>으로 올랐어요.</p><p style="margin:0;font-size:14px;line-height:1.5">체험판은 1장까지예요. 계속 영업하며 메뉴와 가구를 모두 모아 보세요.</p><button class="btn" id="r-cont" style="width:100%;margin-top:16px;background:var(--lemon)">계속 영업하기</button></div>`;
+      $('#res').classList.add('on'); snd('day');
+      $('#r-cont').onclick = () => { $('#res').classList.remove('on'); show(to); };
+    });
+    return;
+  }
+  go();
+}
+function dayEvents() {
+  if (S.day === 3 && !S.seen.d3) { S.seen.d3 = 1; save(); talk([['haneul', '사장님! 저 이제 여기 단골이에요. 매일 첫 손님은 저예요!'], ['munji', '단골이 생기면 이야기도 이어져. 하늘이 시험 잘 보면 좋겠다.']]); }
+  if (S.day === 5 && !S.seen.d5) { S.seen.d5 = 1; save(); talk([['rival', '건너편에 새로 연 브라운빈 사장, 강도윤이다.'], ['rival', '이런 작은 카페는 한 달도 못 버틸걸?'], ['munji', '냐옹… 기분 나쁜 녀석. 오늘 와서 어려운 주문을 한대.'], ['munji', '꼭 맞혀서 코를 납작하게 해 주자! 맞히면 팁이 두 배야.']]); }
+}
+
+// ---------------------------------------------------------------- decorate
+let DCAT = 'table';
+function renderDeco() {
+  $('#dscene').innerHTML = sceneHTML(false);
+  $('#d-coin').textContent = fmt(S.coins);
+  const a = attr(); $('#d-attr').textContent = a; $('#d-abar').style.width = Math.min(100, a / 2) + '%';
+  $('#d-cats').innerHTML = CATS.map(c => `<button role="tab" aria-selected="${c.id === DCAT}" data-c="${c.id}">${c.name}</button>`).join('');
+  $('#d-items').innerHTML = ITEMS.filter(i => i.cat === DCAT).map(i => {
+    const own = S.owned[i.id], on = S.placed[i.cat].includes(i.id);
+    const pic = i.css ? `<span class="swatch" style="background:${i.css}"></span>` : `<img class="px" src="${A(i.id)}" alt="" width="64" height="64">`;
+    const btn = !own ? `<button class="btn" data-buy="${i.id}" ${S.coins < i.price ? 'disabled' : ''} style="background:var(--lemon)">${fmt(i.price)} 코인</button>`
+      : on ? `<button class="btn" data-off="${i.id}" ${i.cat === 'wallpaper' || i.cat === 'floor' ? 'disabled' : ''}>배치 중</button>`
+        : `<button class="btn" data-on="${i.id}" style="background:var(--mint)">배치하기</button>`;
+    return `<div class="item${on ? ' on' : ''}">${pic}<span class="nm">${i.name}</span><small>매력 +${i.attr}</small>${btn}</div>`;
+  }).join('');
+}
+function place(id) {
+  const it = IT[id], arr = S.placed[it.cat], n = CATS.find(c => c.id === it.cat).n;
+  if (arr.includes(id)) return;
+  if (arr.length >= n) arr.shift();
+  arr.push(id);
+}
+$('#d-cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { DCAT = b.dataset.c; snd('click'); renderDeco(); } });
+$('#d-items').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.buy) {
+    const it = IT[b.dataset.buy]; if (S.coins < it.price) return;
+    S.coins -= it.price; S.owned[it.id] = 1; place(it.id); snd('buy'); toast(`${it.name} 구매! 매력 +${it.attr}`);
+  } else if (b.dataset.on) { place(b.dataset.on); snd('click'); }
+  else if (b.dataset.off) { const it = IT[b.dataset.off]; S.placed[it.cat] = S.placed[it.cat].filter(x => x !== it.id); snd('click'); }
+  save(); renderDeco();
+});
+
+// ---------------------------------------------------------------- menu
+function renderMenu() {
+  $('#m-coin').textContent = fmt(S.coins);
+  $('#m-list').innerHTML = MENUS.map(m => {
+    const L = lvl(m.id);
+    let btn;
+    if (!L) btn = S.day < m.day ? `<button class="btn" disabled style="font-size:14px">${m.day}일째부터</button>` : `<button class="btn" data-unlock="${m.id}" ${S.coins < m.cost ? 'disabled' : ''} style="background:var(--lemon);font-size:15px">해금 ${fmt(m.cost)}</button>`;
+    else if (L < 3) btn = `<button class="btn" data-up="${m.id}" ${S.coins < upCost(m) ? 'disabled' : ''} style="background:var(--mint);font-size:15px">강화 ${fmt(upCost(m))}</button>`;
+    else btn = `<button class="btn" disabled style="font-size:14px">최고 단계</button>`;
+    const stage = ['', '기본', '스페셜', '시그니처'][L] || '잠김';
+    return `<div class="mrow${L ? '' : ' lock'}"><img class="px${L ? '' : ' sil'}" src="${A('m_' + m.id)}" alt="" width="64" height="64"><div style="flex:1"><div class="h" style="font-size:19px">${m.name}</div><div style="font-size:13px;font-weight:700;margin-top:2px">${stage} <span class="lv">${[1, 2, 3].map(k => `<i class="${k <= L ? 'f' : ''}"></i>`).join('')}</span></div><div style="font-size:13px;margin-top:2px">판매가 <span class="num">${L ? priceOf(m) : m.price}</span> 코인</div></div>${btn}</div>`;
+  }).join('') + `<p style="margin:4px 2px;font-size:13px;line-height:1.5">강화할수록 판매가가 1.4배, 1.9배로 올라요. 해금한 메뉴는 손님이 골고루 주문해요.</p>`;
+}
+$('#m-list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const m = MENUS.find(x => x.id === (b.dataset.unlock || b.dataset.up));
+  if (b.dataset.unlock) { S.coins -= m.cost; S.menus[m.id] = 1; toast(`${m.name} 메뉴판에 올렸어요!`); }
+  else { const c = upCost(m); S.coins -= c; S.menus[m.id]++; toast(`${m.name} ${['', '', '스페셜', '시그니처'][S.menus[m.id]]} 달성!`); }
+  snd('buy'); save(); renderMenu();
+});
+
+// ---------------------------------------------------------------- book
+let BT = 'c';
+function renderBook() {
+  $('#b-tabs').innerHTML = [['c', '손님'], ['m', '메뉴'], ['r', '학습 리포트']].map(([k, n]) => `<button role="tab" aria-selected="${BT === k}" data-t="${k}">${n}</button>`).join('');
+  let h = '';
+  if (BT === 'c') {
+    const ids = ['munji', 'haneul', 'grandma', 'rival', ...GEN];
+    const met = ids.filter(id => id === 'munji' || S.met[id]).length;
+    h = `<p style="margin:0 2px;font-weight:700">만난 손님 ${met} / ${ids.length}</p>` + ids.map(id => {
+      const ok = id === 'munji' || S.met[id];
+      return `<div class="mrow${ok ? '' : ' lock'}"><img class="px${ok ? '' : ' sil'}" src="${A(id)}" alt="" width="72" height="72"><div style="flex:1"><div class="h" style="font-size:18px">${ok ? CUST[id].name : '???'}</div><div style="font-size:13px;line-height:1.45">${ok ? CUST[id].desc : '아직 만나지 못한 손님이에요.'}</div></div></div>`;
+    }).join('');
+  } else if (BT === 'm') {
+    h = MENUS.map(m => { const L = lvl(m.id); return `<div class="mrow${L ? '' : ' lock'}"><img class="px${L ? '' : ' sil'}" src="${A('m_' + m.id)}" alt="" width="64" height="64"><div style="flex:1"><div class="h" style="font-size:18px">${L ? m.name : '???'}</div><div style="font-size:13px">${L ? ['', '기본', '스페셜', '시그니처'][L] + ' 단계' : `${m.day}일째부터 해금 가능`}</div></div></div>`; }).join('');
+  } else {
+    const rows = SUBJ.map(s => { const [c, t] = S.st[s] || [0, 0]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span class="h" style="font-size:18px;font-weight:400">${s}</span><span class="num">${t ? `${c}/${t} · ${p}%` : '아직 없음'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${p}%;background:${p >= 80 ? '#A8E0D1' : p >= 50 ? '#FFE08A' : '#F7A8B8'}"></i></div></div>`; }).join('');
+    h = `<p style="margin:0 2px;font-size:14px;line-height:1.5">과목별 정답률이에요. 복습 대기 문제 <b>${S.review.length}개</b>, 최고 콤보 <b>${S.best}</b>.</p>` + rows;
+  }
+  $('#b-list').innerHTML = h;
+}
+$('#b-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { BT = b.dataset.t; snd('click'); renderBook(); } });
+
+// ---------------------------------------------------------------- settings / setup
+function gradeSeg(el) {
+  el.innerHTML = [3, 4, 5, 6].map(g => `<button aria-pressed="${S.grade === g}" data-g="${g}">${g}학년</button>`).join('');
+}
+function subjChips(el) {
+  el.innerHTML = SUBJ.map(s => `<button aria-pressed="${!!S.subj[s]}" data-s="${s}">${s}</button>`).join('');
+}
+function bindPick(el, redraw) {
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.g) S.grade = +b.dataset.g;
+    if (b.dataset.s) {
+      const s = b.dataset.s;
+      if (S.subj[s] && SUBJ.filter(x => S.subj[x]).length === 1) { toast('과목은 하나 이상 골라야 해요'); return; }
+      S.subj[s] = !S.subj[s];
+    }
+    snd('click'); save(); redraw();
+  });
+}
+function renderSet() {
+  gradeSeg($('#set-grade')); subjChips($('#set-subj'));
+  $('#set-timer').setAttribute('aria-pressed', S.timer); $('#set-sound').setAttribute('aria-pressed', S.sound);
+}
+bindPick($('#set-grade'), renderSet); bindPick($('#set-subj'), renderSet);
+const renderSetup = () => { gradeSeg($('#setup-grade')); subjChips($('#setup-subj')); document.querySelectorAll('[data-hero]').forEach(c => c.setAttribute('aria-pressed', c.dataset.hero === S.hero)); };
+bindPick($('#setup-grade'), renderSetup); bindPick($('#setup-subj'), renderSetup);
+document.querySelectorAll('[data-hero]').forEach(c => c.addEventListener('click', () => { S.hero = c.dataset.hero; snd('click'); renderSetup(); }));
+$('#set-timer').addEventListener('click', () => { S.timer = !S.timer; save(); renderSet(); });
+$('#set-sound').addEventListener('click', () => { S.sound = !S.sound; save(); renderSet(); snd('click'); });
+$('#b-reset').addEventListener('click', () => ask('저장된 진행을 모두 지울까요?', () => { S = fresh(); save(); titleView(); show('s-title'); }));
+
+$('#b-setup-ok').addEventListener('click', () => {
+  S.started = true; save(); snd('day');
+  show('s-cafe');
+  talk([['grandma', '어서 오너라. 여기가 네 할머니가 남긴 카페, 구름이네란다.'], ['grandma', '그런데 월세가 많이 밀려 있어. 3,000 코인을 모아야 가게를 지킬 수 있단다.'], ['munji', '냐옹. 걱정 마. 이 카페엔 비밀이 하나 있거든.'], ['munji', '손님 주문 속 암호 문제를 맞히면, 음료가 마법처럼 맛있어져!'], ['munji', '빨리 맞힐수록 팁이 커지고, 계속 맞히면 콤보 보너스! 어려우면 나한테 힌트를 달라고 해.'], ['grandma', '자, 첫 영업을 시작해 보자꾸나.']]);
+});
+
+// ---------------------------------------------------------------- title & nav
+function titleView() {
+  $('#t-hero').src = A(S.hero);
+  $('#b-start').textContent = S.started ? `이어서 영업하기 (${S.day}일째)` : '영업 시작';
+  $('#b-new').style.display = S.started ? 'flex' : 'none';
+}
+$('#b-start').addEventListener('click', () => { snd('click'); if (S.started) show('s-cafe'); else { renderSetup(); show('s-setup'); } });
+$('#b-new').addEventListener('click', () => ask('처음부터 새로 시작할까요?', () => { S = fresh(); save(); renderSetup(); show('s-setup'); }));
+$('#b-open').addEventListener('click', startDay);
+$('#t-deco').addEventListener('click', () => { snd('click'); show('s-deco'); });
+$('#t-menu').addEventListener('click', () => { snd('click'); show('s-menu'); });
+$('#t-book').addEventListener('click', () => { snd('click'); show('s-book'); });
+$('#t-set').addEventListener('click', () => { snd('click'); show('s-set'); });
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { snd('click'); show('s-cafe'); }));
+
+// ---------------------------------------------------------------- fit
+const stage = $('#stage');
+function fit() {
+  const s = Math.min(innerWidth / 398, innerHeight / 852);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+titleView();
+}
