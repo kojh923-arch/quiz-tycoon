@@ -248,3 +248,22 @@
 
 
 #cafe-outside { position:absolute; top:12px; right:12px; z-index:9; min-height:max(56px,var(--touch-min,44px)); background:var(--sage); color:white; }
+
+
+#scene,#walk-room,#dscene {background:repeating-linear-gradient(0deg,transparent 0 15px,#d8dfc8 16px),#e7ecd9;}
+.mini-shell {position:absolute;inset:0;width:100%;height:100%}
+.mini-shell foreignObject {cursor:inherit}
+#mini-edit {position:absolute;left:12px;top:12px;z-index:9;min-height:56px;background:#f8dbc9}
+.scene .barista {width:76px;height:76px;left:64%;top:44%;clip-path:none;transform:none;pointer-events:none}
+#walk-room .barista {display:none}
+.scene .cafe-cake {left:82%;top:54%;background:none}
+.scene .slot.bob {pointer-events:none;left:12% !important;top:53% !important}
+.mini-award {position:absolute;right:4%;top:36%;font-size:11px;background:#fff2bc;border:1px solid #c49e67;border-radius:6px;padding:3px}
+.mini-rug,.rug-chip {position:relative;display:inline-block}
+.scene .mini-rug {position:absolute;z-index:1}
+.mini-rug::before,.rug-chip::before {content:'';position:absolute;inset:24% 1%;border-radius:50%;border:3px solid var(--edge);background:radial-gradient(ellipse at center,var(--center) 0 8%,transparent 9%),radial-gradient(ellipse at 50% 36%,#fff7df 0 12%,transparent 13%),radial-gradient(ellipse at 64% 52%,#fff7df 0 12%,transparent 13%),radial-gradient(ellipse at 50% 68%,#fff7df 0 12%,transparent 13%),radial-gradient(ellipse at 36% 52%,#fff7df 0 12%,transparent 13%),var(--fill);box-shadow:inset 0 0 0 3px var(--fill),inset 0 0 0 4px var(--edge),1px 3px 1px #7a604c35}
+.rug-chip {width:72px;height:64px}
+#dscene .mini-rug {touch-action:none;cursor:grab;translate:none}
+#d-cats button {min-height:var(--touch-min,52px);min-width:var(--touch-min,52px)}
+#dscene .furn {filter:drop-shadow(1px 3px 2px #775c4544)}
+#dscene .moving {outline:2px dashed var(--sage);border-radius:12px}

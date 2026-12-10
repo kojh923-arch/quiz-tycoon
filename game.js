@@ -156,11 +156,11 @@ $('#dlg').addEventListener('click', nextLine);
 
 // ---------------------------------------------------------------- scene
 const ROOM_POS = {
-  lamp: [[42, 0, 67], [260, 0, 64]],
-  wall: [[168, 58, 65], [309, 38, 62]],
+  lamp: [[46, 4, 58], [303, 19, 58]],
+  wall: [[148, 45, 54], [335, 77, 48]],
   table: [[39, 205, 116], [258, 245, 116]],
   plant: [[5, 233, 65], [328, 178, 60]],
-  counter: [[311, 150, 64]],
+  counter: [[285, 178, 64]],
 };
 
 function materialStyle(item) {
@@ -173,30 +173,69 @@ function furnitureStyle(id) {
   return `background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 25}%`;
 }
 
+const RUGS = [
+  {id:'peach',name:'복숭아 꽃',edge:'#ce836e',fill:'#ffe1ce',center:'#f5ba68'},
+  {id:'leaf',name:'클로버',edge:'#759b7f',fill:'#d7ead0',center:'#fff0a2'},
+  {id:'night',name:'달빛 별',edge:'#8e83b1',fill:'#e7dff5',center:'#ffdf87'}
+];
+
+function roomShell(wall, floor) {
+  const plane = (transform, width, height, item) => `<foreignObject transform="${transform}" width="${width}" height="${height}" data-room-category="${item.cat}"><div xmlns="http://www.w3.org/1999/xhtml" style="height:100%;background:${item.css}"></div></foreignObject>`;
+  const trim = '<path d="M0 103H212V138H0Z" fill="#ceaa82" opacity=".18"/><path d="M0 102H212M0 106H212M14 108v27m32-27v27m32-27v27m32-27v27m32-27v27m32-27v27m32-27v27" fill="none" stroke="#b89373" stroke-width="1.5" opacity=".55"/>';
+  return `<svg class="mini-shell" viewBox="0 0 390 340" preserveAspectRatio="none" aria-label="두 벽이 열린 구름이네 미니룸">
+    <path transform="translate(0 6)" fill="#bf9270" d="M-110 255 206 132 526 253 210 376Z"/>
+    ${plane('matrix(1,-.388,1,.378,-110,255)',316,320,floor)}
+    ${floor.id === 'fl_wood' ? `<g transform="matrix(1,-.388,1,.378,-110,255)" stroke="#bd9777" opacity=".55">${Array.from({length:20},(_,i) => `<path d="M${i%2 ? 42 : 84} ${i*16}v15m95-15v15m95-15v15"/>`).join('')}</g>` : ''}
+    <g fill="none" stroke="#bf9570" stroke-width="5" stroke-linejoin="round">
+      <path d="M-5 73 206 -9 206 132 -5 214Z M206 -9 402 65 402 206 206 132Z"/>
+    </g>
+    ${plane('matrix(1,-.388,0,1,-5,73)',211,140,wall)}
+    ${plane('matrix(1,.378,0,1,206,-9)',196,140,wall)}
+    <g pointer-events="none">
+      <g transform="matrix(1,-.388,0,1,-5,73)">${trim}</g><g transform="matrix(1,.378,0,1,206,-9)">${trim}</g>
+      <path fill="#bc8a68" d="M0 203 206 123 390 193 390 201 206 132 0 212Z"/>
+      <g transform="matrix(1,-.388,0,1,22,87)" stroke="#957658" stroke-width="3" stroke-linejoin="round">
+        <rect x="-4" y="-4" width="103" height="77" rx="5" fill="#eed5ac"/>
+        <rect width="95" height="65" rx="3" fill="#bde5e7"/>
+        <path fill="#fcfaf0" stroke="none" d="M7 18q3-8 10-5 4-14 15-5 5-2 10 7z"/>
+        <path fill="#95bd91" stroke="none" d="M0 49Q18 28 38 48T75 39Q86 37 95 46V65H0Z"/>
+        <path fill="none" d="M47 0V65M0 32H95"/>
+        <path fill="#efa8a1" d="M-5-6H99V3q-5 9-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-7 8-13 0Z"/>
+        <rect x="-8" y="65" width="110" height="8" rx="3" fill="#d8aa79"/>
+      </g>
+      <g transform="matrix(1,.378,0,1,237,36)">
+        <rect width="105" height="33" rx="9" fill="#506f63" stroke="#b89268" stroke-width="4"/>
+        <text x="53" y="22" text-anchor="middle" font-size="16" fill="#fff4dc" font-weight="bold">구름이네</text>
+        <path d="M-10 61h130v6H-10Z" fill="#bd926c"/>
+        <g fill="#d39b89"><path d="M5 48h13l-2 13H7Z"/><path d="M85 49h14l-2 12H87Z"/></g>
+        <g fill="#769878"><ellipse cx="9" cy="44" rx="4" ry="8"/><ellipse cx="15" cy="46" rx="5" ry="5"/><ellipse cx="92" cy="43" rx="7" ry="9"/></g>
+        <path fill="#fff1da" d="M38 51h10v10H38zm15 0h10v10H53z"/>
+      </g>
+    </g></svg>`;
+}
+
+function roomPiece(id, cat, label, x, y, size, extra, art = '') {
+  const pos = S.layout?.[id] || {x,y};
+  return `<span data-furn="${id}" data-room-category="${cat}" aria-label="${label}" class="slot ${extra}" style="width:${size}px;height:${size}px;left:calc((100% - ${size}px) * ${pos.x});top:calc((100% - ${size}px) * ${pos.y});${art}"></span>`;
+}
+
 function sceneHTML(withCust, preview) {
-  const placed = { ...S.placed };
+  const placed = {...S.placed};
   if (preview && !placed[preview.cat].includes(preview.id)) {
-    const group = CATS.find(c => c.id === preview.cat);
-    placed[preview.cat] = [...placed[preview.cat].filter(id => id !== preview.id), preview.id].slice(-group.n);
+    placed[preview.cat] = [...placed[preview.cat],preview.id].slice(-CATS.find(c => c.id === preview.cat).n);
   }
-  const wp = IT[placed.wallpaper[0]] || IT.wp_cream;
-  const fl = IT[placed.floor[0]] || IT.fl_wood;
-  let h = `<div class="wall" style="${materialStyle(wp)};opacity:${wp.id === 'wp_cream' ? 0 : .38}"></div><div class="floor" style="${materialStyle(fl)};opacity:${fl.id === 'fl_wood' ? 0 : .64}"></div>`;
+  let h = roomShell(IT[placed.wallpaper[0]] || IT.wp_cream, IT[placed.floor[0]] || IT.fl_wood);
+  const rug = RUGS.find(r => r.id === S.roomRug) || RUGS[0];
+  h += roomPiece('starter_rug','rug',rug.name+' 러그',.50,.81,110,'mini-rug',`--edge:${rug.edge};--fill:${rug.fill};--center:${rug.center}`);
+  if (!placed.table.length) h += roomPiece('starter_table','table','첫 카페 테이블',.24,.74,86,'furn',furnitureStyle('t_round'));
   if (S.herbStep >= 3) h += '<span class="herb-pot" aria-label="함께 키운 창가 허브">🌿</span>';
-  if (S.festivalDone) h += '<div style="position:absolute;left:215px;top:73px;z-index:3;background:#ffe5a4;color:#483925;padding:3px 10px;border-radius:8px;font:14px Jua">골목 축제 기념 카페</div>';
-  h += '<div class="cafe-window"></div><div class="cafe-sun"></div><div class="cafe-shelf"></div><div class="cafe-board" aria-hidden="true">구름이네</div><div class="cafe-rug"></div><div class="counter"></div><div class="espresso"></div>';
-  h += '<img class="cafe-stock" src="' + A('m_muffin') + '" alt="">';
-  h += '<img class="barista" src="' + A(S.hero) + '" alt="">';
-  if (lvl('cloudcake')) h += '<img class="cafe-cake" src="' + A('m_cloudcake') + '" alt="구름케이크">';
-  if (!placed.table[0]) h += '<div class="starter-seat"></div><div class="starter-table"></div>';
-  for (const cat of ['lamp', 'wall', 'table', 'plant', 'counter']) {
-    placed[cat].forEach((id, i) => {
-      const p = ROOM_POS[cat][i]; if (!p) return;
-      const front = cat === 'plant' || cat === 'counter';
-      const position = S.layout?.[id];
-      const left = position ? position.x * (390 - p[2]) : p[0];
-      const top = position ? `calc((100% - ${p[2]}px) * ${position.y})` : `${p[1]}px`;
-      h += `<span class="furn slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" data-furn="${id}" data-room-category="${cat}" aria-label="${IT[id].name}" style="left:${left}px;top:${top};width:${p[2]}px;height:${p[2]}px;${furnitureStyle(id)}"></span>`;
+  if (S.festivalDone) h += '<span class="mini-award">골목 축제 기념점</span>';
+  h += '<img class="barista" src="'+A(S.hero)+'" alt="카페 주인">';
+  if (lvl('cloudcake')) h += '<img class="cafe-cake" src="'+A('m_cloudcake')+'" alt="구름케이크">';
+  for (const cat of ['lamp','wall','table','plant','counter']) {
+    placed[cat].forEach((id,i) => {
+      const [x,y,size] = ROOM_POS[cat][i];
+      h += roomPiece(id,cat,IT[id].name,x/(390-size),y/(360-size),size,'furn'+(preview?.id === id ? ' preview' : ''),furnitureStyle(id));
     });
   }
   if (withCust) h += `<img class="px out" id="cust" alt=""><div id="bubble" class="hide"><b id="bub-who"></b><span id="bub-txt"></span></div><img class="px" id="served" alt="">`;
@@ -224,7 +263,10 @@ function renderCafe() {
     outside.className = 'btn'; outside.id = 'cafe-outside';
     outside.textContent = '동네로 나가기 ↗';
     outside.onclick = () => visitTownFrom('s-cafe');
-    $('#scene').append(outside);
+    const decorate = document.createElement('button');
+    decorate.className = 'btn'; decorate.id = 'mini-edit'; decorate.textContent = '내 방 꾸미기';
+    decorate.onclick = () => show('s-deco');
+    $('#scene').append(decorate,outside);
     if (!S.shift) {
       const walk = document.createElement('button');
       walk.id = 'walk-open'; walk.className = 'btn'; walk.textContent = '카페 산책';
@@ -299,6 +341,7 @@ function checkpoint(index = DAY.i, question = Q) {
   save();
 }
 function startDay(floorService = false) {
+  $('#mini-edit')?.remove();
   $('#cafe-outside')?.remove();
   $('#floor-open')?.remove();
   $('#walk-open')?.remove();
@@ -356,7 +399,13 @@ function meetCustomer(cid, openOrder) {
   room.classList.add('floor-service');
   room.tabIndex = 0;
   const spots = [[22,76,'창가'], [78,87,'카운터 옆'], [42,93,'안쪽 자리']];
-  const [x,y,seat] = spots[DAY.i % spots.length];
+  const tables = [...room.querySelectorAll('[data-room-category="table"]')];
+  const table = tables[DAY.i % tables.length];
+  const [x,y,seat] = table ? [
+    Math.max(15, Math.min(82, (table.offsetLeft + table.offsetWidth * .78) / room.clientWidth * 100)),
+    Math.max(65, Math.min(92, (table.offsetTop + table.offsetHeight * .77) / room.clientHeight * 100)),
+    table.getAttribute('aria-label') + ' 옆'
+  ] : spots[DAY.i % spots.length];
   Object.assign(guest.style, { left:x+'%', top:y+'%', bottom:'auto' });
   const actor = document.createElement('img');
   actor.id = 'floor-actor'; actor.src = A(S.hero); actor.alt = '내 캐릭터';
@@ -665,13 +714,19 @@ function dayEvents() {
 }
 
 // ---------------------------------------------------------------- decorate
-let DCAT = 'table';
+let DCAT = 'rug';
 let previewId = null;
 function renderDeco() {
   $('#dscene').innerHTML = sceneHTML(false, IT[previewId]);
   $('#d-coin').textContent = fmt(S.coins);
   const a = attr(); $('#d-attr').textContent = a; $('#d-abar').style.width = Math.min(100, a / appealLimit() * 100) + '%';
-  $('#d-cats').innerHTML = CATS.map(c => `<button role="tab" aria-selected="${c.id === DCAT}" data-c="${c.id}">${c.name}</button>`).join('');
+  $('#d-cats').innerHTML = [{id:'rug',name:'러그'}, ...CATS].map(c => `<button role="tab" aria-selected="${c.id === DCAT}" data-c="${c.id}">${c.name}</button>`).join('');
+  if (DCAT === 'rug') {
+    $('#d-items').innerHTML = RUGS.map(r => `<button class="item" data-rug="${r.id}" aria-pressed="${(S.roomRug || 'peach') === r.id}"><span class="rug-chip" style="--edge:${r.edge};--fill:${r.fill};--center:${r.center}"></span><span class="nm">${r.name}</span><small>${(S.roomRug || 'peach') === r.id ? '사용 중' : '무료로 바꾸기'}</small></button>`).join('');
+    $('#d-confirm').disabled = true;
+    $('#d-confirm').textContent = '러그를 골라 바꾸고 방에서 끌어 보세요';
+    return;
+  }
   const itemScroll = $('#d-items').scrollLeft;
   $('#d-items').innerHTML = ITEMS.filter(i => i.cat === DCAT).map(i => {
     const own = S.owned[i.id], on = S.placed[i.cat].includes(i.id);
@@ -697,7 +752,7 @@ decoRoom.addEventListener('pointerdown', e => {
   if (!piece || !e.isPrimary || e.button !== 0) return;
   const rect = piece.getBoundingClientRect();
   drag = { piece, pointer: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top, startX: e.clientX, startY: e.clientY };
-  if (decoRoom.hasPointerCapture(e.pointerId) || e.isTrusted) decoRoom.setPointerCapture(e.pointerId);
+  if (e.isTrusted) piece.setPointerCapture(e.pointerId);
 });
 decoRoom.addEventListener('pointermove', e => {
   if (!drag || drag.pointer !== e.pointerId) return;
@@ -740,6 +795,8 @@ $('#d-cats').addEventListener('click', e => {
   renderDeco();
 });
 $('#d-items').addEventListener('click', e => {
+  const rug = e.target.closest('[data-rug]');
+  if (rug) { S.roomRug = rug.dataset.rug; save(); snd('click'); renderDeco(); return; }
   const button = e.target.closest('[data-preview]');
   if (!button) return;
   previewId = button.dataset.preview;
@@ -1270,3 +1327,4 @@ function fit() {
 addEventListener('resize', fit); fit();
 titleView();
 }
+
