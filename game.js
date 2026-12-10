@@ -254,11 +254,46 @@ function hud() {
   $('#goal-txt').textContent = S.clear ? (S.festivalDone ? (S.districts.sea ? '4장 완료 · 바닷가 지점' : '4장 · 구름이네 2호점') : clues === 3 ? '3장 · 골목 축제' : '2장 · 할머니의 레시피 ' + clues + ' / 3') : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
 }
 
+const HALLS = [
+  {name:'골목 카페', cost:0, color:'#f1d29d'},
+  {name:'창가 홀', cost:300, color:'#b4d9c2'},
+  {name:'꽃마당', cost:750, color:'#e7bfd0'}
+];
+const hallTables = () => S.hallTables || [1];
+const extraTables = () => hallTables().reduce((sum,n) => sum+n, -1);
+const dailyGuests = () => (S.day === 1 ? 3 : PER_DAY) + extraTables()*2;
+
+function renderEstate() {
+  const counts=hallTables();
+  const board=document.createElement('div');
+  board.id='estate-board';
+  board.style.cssText='position:absolute;inset:0;z-index:8;background:repeating-conic-gradient(#d9e6c5 0 25%,#e2ebcf 0 50%) 0 0/28px 28px';
+  const lots=[[110,84],[230,135],[114,188]];
+  const table=(x,y) => `<g transform="translate(${x} ${y})" stroke="#70554d" stroke-width="1.8"><path fill="#d99d88" d="M-16 0h7v10h-7zm26 2h7v10h-7z"/><path fill="#b58162" d="M-8 0h4v13h-4zm14 0h4v11H6z"/><ellipse rx="15" ry="8" fill="#fff0ae"/><path fill="#f0a4a3" d="M-2-6h6v5h-6z"/></g>`;
+  const plots=HALLS.map((hall,i)=>{
+    const [x,y]=lots[i], n=counts[i];
+    return `<g transform="translate(${x} ${y})" stroke="#876e61" stroke-width="2.5" stroke-linejoin="round"><path fill="${n?'#c59b7d':'#b2b6a4'}" d="M-100 44 0 0 100 44v7L0 96-100 51Z"/><path fill="${n?hall.color:'#d4d7ca'}" d="M-100 44 0 0 100 44 0 89Z"/>${n?`<path fill="#fff1d9" d="M-100 44V19L0-25V0Z"/><path fill="#ecd8c3" d="M0-25 100 19v25L0 0Z"/><path fill="#b2d9df" d="M-76 15l34-15v12l-34 15z"/>${[[0,26],[-42,45],[39,46]].slice(0,n).map(([a,b])=>table(a,b)).join('')}` : ''}<text y="69" text-anchor="middle" stroke="none" fill="#4a433f" font-size="13" font-weight="bold">${hall.name} · ${n?'식탁 '+n:'매물'}</text></g>`;
+  }).join('');
+  board.innerHTML=`<svg width="100%" height="80%" viewBox="0 45 350 250" aria-label="카페 공간과 식탁 배치">${plots}</svg>`;
+  const i=counts.length-1, expand=counts[i]>=3, cost=expand?HALLS[i+1]?.cost:100+extraTables()*45;
+  const buy=document.createElement('button'); buy.className='btn';
+  buy.style.cssText='position:absolute;bottom:66px;left:10%;width:80%;min-height:52px;background:#ffdc8e';
+  buy.disabled=cost==null || S.coins<cost || !!S.shift;
+  buy.textContent=cost==null?'카페 완성 · 식탁 9개':(expand?HALLS[i+1].name+' 열기':'식탁 늘리기')+' · '+cost+' 코인';
+  buy.onclick=()=>ask((expand?'새 공간과 첫 식탁을':'식탁 한 개를')+' '+cost+'코인에 살까요? 하루 손님이 2명 늘어요.',()=>{
+    if(!board.isConnected || S.coins<cost || S.shift)return;
+    S.hallTables=[...counts]; if(expand)S.hallTables.push(1);else S.hallTables[i]++;
+    S.coins-=cost; save(); snd('buy'); renderCafe();
+  });
+  board.append(buy); $('#scene').append(board);
+}
+
 function renderCafe() {
   $('#scene').innerHTML = sceneHTML(true);
   hud();
   if (!DAY) {
     idleView();
+    renderEstate();
     const outside = document.createElement('button');
     outside.className = 'btn'; outside.id = 'cafe-outside';
     outside.textContent = '동네로 나가기 ↗';
@@ -285,7 +320,7 @@ function idleView() {
   $('#idle').style.display = 'block'; $('#quiz').style.display = 'none'; $('#tabs').style.display = 'grid';
   const unlocked = MENUS.filter(m => lvl(m.id));
   if (!unlocked.find(m => m.id === S.rec)) S.rec = 'americano';
-  $('#i-l1').textContent = '오늘 올 손님'; $('#i-v1').textContent = `${PER_DAY + (S.day >= 5 && S.day % 5 === 0 ? 1 : 0)}명`;
+  $('#i-l1').textContent = '오늘 올 손님'; $('#i-v1').textContent = `${dailyGuests() + (S.day >= 5 && S.day % 5 === 0 ? 1 : 0)}명`;
   $('#i-l2').textContent = '오늘의 추천 (+20%)'; $('#i-v2').replaceChildren(...unlocked.map(menu => new Option(menu.name, menu.id, false, menu.id === S.rec)));
   const event = nextStory();
   document.querySelector('#regular-task')?.remove();
@@ -300,7 +335,7 @@ function idleView() {
   }
   const festival = S.clear && !event && !S.festivalDone;
   $('#b-open').textContent = festival ? '골목 축제 열기' : '오늘 영업 시작';
-  if (S.day === 1) $('#i-v1').textContent = '3명';
+  
   if (S.shift?.day === S.day) $('#b-open').textContent = '영업 이어하기';
   if (festival) $('#i-v1').textContent = '6명';
   const a = attr();
@@ -329,7 +364,7 @@ function buildQueue() {
   if (S.day > 1 && S.day % 3 === 0) q.push('grandma');
   const g = shuffle(GEN.slice());
   let i = 0;
-  while (q.length < PER_DAY) q.push(g[i++ % g.length]);
+  while (q.length < dailyGuests()) q.push(g[i++ % g.length]);
   const head = q.shift();
   const rest = shuffle(q);
   const out = [head, ...rest];
@@ -341,6 +376,7 @@ function checkpoint(index = DAY.i, question = Q) {
   save();
 }
 function startDay(floorService = false) {
+  $('#estate-board')?.remove();
   $('#mini-edit')?.remove();
   $('#cafe-outside')?.remove();
   $('#floor-open')?.remove();
@@ -358,7 +394,7 @@ function startDay(floorService = false) {
   DAY = { floorService:floorService === true, q: queue, event, festival, i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
   if (S.shift?.day === S.day) DAY = S.shift.run;
   else {
-    if (S.day === 1) DAY.q = DAY.q.slice(0, 3);
+    
     checkpoint(0, null);
   }
   $('#idle').style.display = 'none'; $('#tabs').style.display = 'none'; $('#quiz').style.display = 'block';
