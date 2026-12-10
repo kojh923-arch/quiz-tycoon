@@ -180,38 +180,9 @@ const RUGS = [
 ];
 
 function roomShell(wall, floor) {
-  const plane = (transform, width, height, item) => `<foreignObject transform="${transform}" width="${width}" height="${height}" data-room-category="${item.cat}"><div xmlns="http://www.w3.org/1999/xhtml" style="height:100%;background:${item.css}"></div></foreignObject>`;
-  const trim = '<path d="M0 103H212V138H0Z" fill="#ceaa82" opacity=".18"/><path d="M0 102H212M0 106H212M14 108v27m32-27v27m32-27v27m32-27v27m32-27v27m32-27v27m32-27v27" fill="none" stroke="#b89373" stroke-width="1.5" opacity=".55"/>';
-  return `<svg class="mini-shell" viewBox="0 0 390 340" preserveAspectRatio="none" aria-label="두 벽이 열린 구름이네 미니룸">
-    <path transform="translate(0 6)" fill="#bf9270" d="M-110 255 206 132 526 253 210 376Z"/>
-    ${plane('matrix(1,-.388,1,.378,-110,255)',316,320,floor)}
-    ${floor.id === 'fl_wood' ? `<g transform="matrix(1,-.388,1,.378,-110,255)" stroke="#bd9777" opacity=".55">${Array.from({length:20},(_,i) => `<path d="M${i%2 ? 42 : 84} ${i*16}v15m95-15v15m95-15v15"/>`).join('')}</g>` : ''}
-    <g fill="none" stroke="#bf9570" stroke-width="5" stroke-linejoin="round">
-      <path d="M-5 73 206 -9 206 132 -5 214Z M206 -9 402 65 402 206 206 132Z"/>
-    </g>
-    ${plane('matrix(1,-.388,0,1,-5,73)',211,140,wall)}
-    ${plane('matrix(1,.378,0,1,206,-9)',196,140,wall)}
-    <g pointer-events="none">
-      <g transform="matrix(1,-.388,0,1,-5,73)">${trim}</g><g transform="matrix(1,.378,0,1,206,-9)">${trim}</g>
-      <path fill="#bc8a68" d="M0 203 206 123 390 193 390 201 206 132 0 212Z"/>
-      <g transform="matrix(1,-.388,0,1,22,87)" stroke="#957658" stroke-width="3" stroke-linejoin="round">
-        <rect x="-4" y="-4" width="103" height="77" rx="5" fill="#eed5ac"/>
-        <rect width="95" height="65" rx="3" fill="#bde5e7"/>
-        <path fill="#fcfaf0" stroke="none" d="M7 18q3-8 10-5 4-14 15-5 5-2 10 7z"/>
-        <path fill="#95bd91" stroke="none" d="M0 49Q18 28 38 48T75 39Q86 37 95 46V65H0Z"/>
-        <path fill="none" d="M47 0V65M0 32H95"/>
-        <path fill="#efa8a1" d="M-5-6H99V3q-5 9-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-6 10-13 0-7 8-13 0Z"/>
-        <rect x="-8" y="65" width="110" height="8" rx="3" fill="#d8aa79"/>
-      </g>
-      <g transform="matrix(1,.378,0,1,237,36)">
-        <rect width="105" height="33" rx="9" fill="#506f63" stroke="#b89268" stroke-width="4"/>
-        <text x="53" y="22" text-anchor="middle" font-size="16" fill="#fff4dc" font-weight="bold">구름이네</text>
-        <path d="M-10 61h130v6H-10Z" fill="#bd926c"/>
-        <g fill="#d39b89"><path d="M5 48h13l-2 13H7Z"/><path d="M85 49h14l-2 12H87Z"/></g>
-        <g fill="#769878"><ellipse cx="9" cy="44" rx="4" ry="8"/><ellipse cx="15" cy="46" rx="5" ry="5"/><ellipse cx="92" cy="43" rx="7" ry="9"/></g>
-        <path fill="#fff1da" d="M38 51h10v10H38zm15 0h10v10H53z"/>
-      </g>
-    </g></svg>`;
+  return '<div class="painted-interior"></div>' +
+    '<div class="wall" style="'+materialStyle(wall)+';opacity:'+(wall.id==='wp_cream'?0:.38)+'"></div>' +
+    '<div class="floor" style="'+materialStyle(floor)+';opacity:'+(floor.id==='fl_wood'?0:.64)+'"></div>';
 }
 
 function roomPiece(id, cat, label, x, y, size, extra, art = '') {
@@ -267,14 +238,14 @@ function renderEstate() {
   const counts=hallTables();
   const board=document.createElement('div');
   board.id='estate-board';
-  board.style.cssText='position:absolute;inset:0;z-index:8;background:repeating-conic-gradient(#d9e6c5 0 25%,#e2ebcf 0 50%) 0 0/28px 28px';
-  const lots=[[110,84],[230,135],[114,188]];
-  const table=(x,y) => `<g transform="translate(${x} ${y})" stroke="#70554d" stroke-width="1.8"><path fill="#d99d88" d="M-16 0h7v10h-7zm26 2h7v10h-7z"/><path fill="#b58162" d="M-8 0h4v13h-4zm14 0h4v11H6z"/><ellipse rx="15" ry="8" fill="#fff0ae"/><path fill="#f0a4a3" d="M-2-6h6v5h-6z"/></g>`;
-  const plots=HALLS.map((hall,i)=>{
-    const [x,y]=lots[i], n=counts[i];
-    return `<g transform="translate(${x} ${y})" stroke="#876e61" stroke-width="2.5" stroke-linejoin="round"><path fill="${n?'#c59b7d':'#b2b6a4'}" d="M-100 44 0 0 100 44v7L0 96-100 51Z"/><path fill="${n?hall.color:'#d4d7ca'}" d="M-100 44 0 0 100 44 0 89Z"/>${n?`<path fill="#fff1d9" d="M-100 44V19L0-25V0Z"/><path fill="#ecd8c3" d="M0-25 100 19v25L0 0Z"/><path fill="#b2d9df" d="M-76 15l34-15v12l-34 15z"/>${[[0,26],[-42,45],[39,46]].slice(0,n).map(([a,b])=>table(a,b)).join('')}` : ''}<text y="69" text-anchor="middle" stroke="none" fill="#4a433f" font-size="13" font-weight="bold">${hall.name} · ${n?'식탁 '+n:'매물'}</text></g>`;
-  }).join('');
-  board.innerHTML=`<svg width="100%" height="80%" viewBox="0 45 350 250" aria-label="카페 공간과 식탁 배치">${plots}</svg>`;
+  board.innerHTML = '<div class="estate-rooms">' + HALLS.map((hall,index) => {
+    const seats = counts[index] || 0;
+    const art = seats ? '<div class="estate-interior"></div>' : '';
+    const tables = Array.from({length: seats}, (_,i) =>
+      '<span class="estate-table furn" style="left:'+([14,43,71][i])+'%;'+furnitureStyle('t_round')+'"></span>').join('');
+    return '<div class="estate-room '+(seats?'open':'vacant')+'">'+art+tables+
+      '<span class="estate-caption">'+hall.name+' · '+(seats?'식탁 '+seats:'빈 공간')+'</span></div>';
+  }).join('') + '</div>';
   const i=counts.length-1, expand=counts[i]>=3, cost=expand?HALLS[i+1]?.cost:100+extraTables()*45;
   const buy=document.createElement('button'); buy.className='btn';
   buy.style.cssText='position:absolute;bottom:66px;left:10%;width:80%;min-height:52px;background:#ffdc8e';
