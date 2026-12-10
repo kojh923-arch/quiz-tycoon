@@ -382,12 +382,13 @@ function showQuiz() {
   $('#qcard').style.visibility = 'visible';
   $('#qtag').textContent = Q.review ? `${Q.s} · 복습` : Q.s;
   $('#qwho').textContent = '주문 암호';
-  $('#qcount').textContent = `${DAY.i + 1}/${DAY.q.length}`;
+  $('#qcount').textContent = rush?.quiz ? '금색 특별 주문' : `${DAY.i + 1}/${DAY.q.length}`;
   $('#qtext').textContent = Q.q;
   $('#explain').style.display = 'none'; $('#timer').style.display = 'block';
   $('#b-next').style.display = 'none'; $('#b-hint').style.display = 'flex';
-  $('#b-hint').disabled = DAY.hint <= 0; $('#hint-n').textContent = DAY.hint;
-  $('#combo').textContent = DAY.combo >= 2 ? `${DAY.combo} 콤보` : '';
+  $('#b-hint').disabled = !DAY || DAY.hint <= 0; $('#hint-n').textContent = DAY?.hint ?? 0;
+  if (rush?.quiz) $('#b-hint').style.display = 'none';
+  $('#combo').textContent = DAY?.combo >= 2 ? `${DAY.combo} 콤보` : '';
   Q.opts = shuffle(Q.a.slice());
   $('#opts').innerHTML = Q.opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('');
   T0 = performance.now();
@@ -403,6 +404,10 @@ function tick() {
   RAF = requestAnimationFrame(tick);
 }
 $('#opts').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) answer(+b.dataset.i); });
+function queueReview(q) {
+  S.review.push({ due: S.day + 2, q: { s:q.s, q:q.q, a:q.a, e:q.e, id:q.id } });
+  if (S.review.length > 30) S.review.shift();
+}
 function answer(i) {
   if (LOCK) return; LOCK = true;
   cancelAnimationFrame(RAF);
@@ -412,6 +417,14 @@ function answer(i) {
   btns.forEach((b, k) => { b.disabled = true; if (Q.opts[k] === Q.a[0]) b.classList.add('ok'); else if (k === i) b.classList.add('no'); else b.classList.add('dim'); });
   const st = S.st[Q.s] || (S.st[Q.s] = [0, 0]); st[1]++;
   $('#b-hint').style.display = 'none';
+  if (rush?.quiz) {
+    if (good) st[0]++; else queueReview(Q);
+    rush.quiz.correct = good;
+    $('#rush-feedback').textContent = good ? '정답! 서빙하면 코인 3배예요.' : '정답은 ' + Q.a[0] + ' · ' + Q.e;
+    $('#b-next').textContent = '러시로 돌아가기';
+    $('#b-next').style.display = 'flex';
+    snd(good ? 'ok' : 'no'); save(); return;
+  }
   const cust = CUST[Q.cid];
   if (good) {
     st[0]++;
@@ -436,9 +449,7 @@ function answer(i) {
   } else {
     DAY.combo = 0; S.rs += 2; S.rn++; DAY.rs += 2;
     DAY.wrong.push(Q);
-    const rq = { s: Q.s, q: Q.q, a: Q.a, e: Q.e, id: Q.id };
-    S.review.push({ due: S.day + 2, q: rq });
-    if (S.review.length > 30) S.review.shift();
+    queueReview(Q);
     snd('no');
     $('#bub-txt').textContent = i < 0 ? '어라, 너무 오래 걸리네요…' : '음… 이건 제가 주문한 맛이 아니에요.';
     $('#explain').innerHTML = `<b>정답: ${esc(Q.a[0])}</b><br>${esc(Q.e)}<br><span style="font-size:12px">이틀 뒤 손님이 다시 물어볼 거예요.</span>`;
@@ -459,6 +470,7 @@ function leave() {
 }
 $('#b-next').addEventListener('click', e => {
   e.currentTarget.style.display = 'none';
+  if (rush?.quiz) { resumeRush(); return; }
   snd('click');
   leave();
 });
@@ -831,18 +843,44 @@ function newRushGuest(now) {
   const menu = menus[Math.floor(Math.random() * menus.length)];
   const quantity = 1 + Math.floor(Math.random() * 3);
   const patience = 14000 + quantity * 2200;
-  return { cid: GEN[Math.floor(Math.random() * GEN.length)], menu, quantity, filled: 0, expires: now + patience, patience };
+  return { cid: GEN[Math.floor(Math.random() * GEN.length)], menu, quantity, special: Math.random() < .2, answered: false, multiplier: 1, filled: 0, expires: now + patience, patience };
 }
 function drawRush() {
   const guest = rush.seats[rush.selected];
   $('#rush-seats').innerHTML = rush.seats.map((g, index) => `<button data-seat="${index}" aria-pressed="${index === rush.selected}" aria-label="${CUST[g.cid].name}, ${g.menu.name} ${g.quantity}개">
-    <span class="rush-bubble">${itemImage(g.menu.id)} ×${g.quantity}</span><img class="rush-person" src="${A(g.cid)}" alt="">
+    <span class="rush-bubble${g.special ? ' golden' : ''}">${g.special ? '★ ' : ''}${itemImage(g.menu.id)} ×${g.quantity}</span><img class="rush-person" src="${A(g.cid)}" alt="">
     <progress max="1" value="1" aria-label="기다리는 시간"></progress></button>`).join('');
   $('#rush-ticket').textContent = CUST[guest.cid].name + ' · ' + guest.menu.name + ' ' + guest.quantity + '개';
   $('#rush-tray').innerHTML = Array.from({length:guest.quantity}, (_, i) => i < guest.filled ? itemImage(guest.menu.id) : '<span>＋</span>').join('');
-  $('#rush-make').disabled = guest.filled === guest.quantity;
+  $('#rush-make').disabled = guest.filled === guest.quantity || (guest.special && !guest.answered);
+  if (guest.special && !guest.answered) $('#rush-ticket').textContent += ' · ★ 손님을 눌러 퀴즈 풀기';
   $('#rush-serve').disabled = guest.filled !== guest.quantity;
   $('#rush-score').textContent = `서빙 ${rush.served}명 · ${rush.combo}콤보 · ${rush.coins}코인`;
+}
+function openRushQuiz(guest) {
+  cancelAnimationFrame(rush.frame);
+  rush.quiz = { guest, start:performance.now() };
+  const modal = $('#res');
+  $('#res-box').innerHTML = '<p id="rush-feedback" role="status"></p>';
+  $('#res-box').prepend($('#qcard'));
+  modal.classList.add('on');
+  Q = pickQ(guest.cid); Q.cid = guest.cid;
+  showQuiz();
+}
+function resumeRush() {
+  const { guest, start, correct } = rush.quiz;
+  const now = performance.now(), pause = now - start;
+  rush.end += pause; rush.pourStart += pause;
+  for (const waiting of rush.seats) waiting.expires += pause;
+  if (rush.boostEnd > start) rush.boostEnd += pause;
+  guest.answered = true;
+  if (correct) {
+    guest.multiplier = 3; rush.boostEnd = now + 20000; rush.pourStart = now;
+  }
+  $('#quiz').prepend($('#qcard')); $('#b-next').textContent = '다음 손님';
+  $('#res').classList.remove('on'); rush.quiz = null; Q = null;
+  drawRush(); $('#rush-note').textContent = correct ? '20초 동안 바늘이 천천히 움직여요!' : '다시 힘내요! 주문을 만들어 건네세요.';
+  rushFrame(now);
 }
 function finishRush() {
   const result = rush;
@@ -859,7 +897,7 @@ function finishRush() {
   $('#rush-return').onclick = () => $('#res').classList.remove('on');
 }
 function updateRush(now) {
-  if (!rush) return false;
+  if (!rush || rush.quiz) return false;
   if (now >= rush.end) { finishRush(); return false; }
   let changed = false;
   rush.seats.forEach((guest, i) => {
@@ -872,7 +910,9 @@ function updateRush(now) {
   $('#rush-seats').querySelectorAll('progress').forEach((bar,i) => {
     const g = rush.seats[i]; bar.value = (g.expires - now) / g.patience;
   });
-  rush.level = 100 - Math.abs(((now - rush.pourStart) / 18) % 200 - 100);
+  const slowTime = Math.max(0, Math.min(now, rush.boostEnd) - rush.pourStart);
+  rush.level = 100 - Math.abs(((now - rush.pourStart - slowTime * .4) / 18) % 200 - 100);
+  if (now < rush.boostEnd) $('#rush-clock').textContent += ' · 부스트 ' + Math.ceil((rush.boostEnd-now)/1000) + '초';
   $('#rush-needle').style.left = rush.level + '%';
   return true;
 }
@@ -882,7 +922,7 @@ function rushFrame(now) {
 $('#rush-start').onclick = () => {
   if (rush || DAY || S.shift || !S.festivalDone) return;
   const now = performance.now();
-  rush = { pourStart:now, end:now+60000, seats:Array.from({length:3}, () => newRushGuest(now)), selected:0,
+  rush = { pourStart:now, boostEnd:0, end:now+60000, seats:Array.from({length:3}, () => newRushGuest(now)), selected:0,
     served:0, missed:0, combo:0, best:0, coins:0 };
   show('s-rush'); drawRush(); snd('day');
   $('#rush-note').textContent = '손님을 골라 초록 띠에서 눌러요. 주문 수만큼 담아 건네세요.';
@@ -890,13 +930,15 @@ $('#rush-start').onclick = () => {
 };
 $('#rush-seats').onclick = e => {
   const seat = e.target.closest('[data-seat]');
-  if (!seat || !updateRush(performance.now())) return;
+  if (!seat || !updateRush(performance.now()) || !seat.isConnected) return;
   rush.selected = +seat.dataset.seat; drawRush(); snd('click');
+  const guest = rush.seats[rush.selected];
+  if (guest.special && !guest.answered) openRushQuiz(guest);
 };
 $('#rush-make').onclick = () => {
   if (!updateRush(performance.now())) return;
   const g = rush.seats[rush.selected];
-  if (g.filled >= g.quantity) return;
+  if (g.filled >= g.quantity || (g.special && !g.answered)) return;
   if (rush.level < pourBand.low || rush.level > pourBand.high) {
     $('#rush-note').textContent = '조금만 더! 초록 띠에 맞춰 보세요.'; return;
   }
@@ -909,7 +951,7 @@ $('#rush-serve').onclick = () => {
   const g = rush.seats[rush.selected];
   if (g.filled !== g.quantity) return;
   rush.served++; rush.combo++; rush.best = Math.max(rush.best,rush.combo);
-  rush.coins += priceOf(g.menu) * g.quantity;
+  rush.coins += priceOf(g.menu) * g.quantity * g.multiplier;
   rush.seats[rush.selected] = newRushGuest(now);
   snd('coin'); drawRush(); $('#rush-note').textContent = '고마워요! 다음 주문이 들어왔어요.';
 };
