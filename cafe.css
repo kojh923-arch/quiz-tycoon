@@ -56,3 +56,20 @@
 .practice [hidden] { display: none; }
 .cafe-cake { position: absolute; z-index: 6; top: 152px; left: 346px; width: 31px; height: 40px; background: #f8ead9; border-radius: 8px; }
 #dscene .cafe-rug, #dscene .starter-seat, #dscene .starter-table, #dscene .slot { translate: 0 12px; }
+
+/* Painted interior shared by service and furnishing views. */
+#scene, #dscene {
+  background: #d3b58c url("assets/interior.webp") center / 100% 100% no-repeat;
+}
+.scene :is(.cafe-window,.cafe-sun,.cafe-board,.cafe-rug,.cafe-shelf,.counter,.espresso,.starter-seat,.starter-table,.cafe-stock) { opacity: 0; }
+.scene .wall, .scene .floor { opacity: .1; }
+.scene .barista {
+  left: 52%; top: 23%; width: 23%; height: auto;
+  clip-path: inset(0 0 50% 0);
+  transform: scale(1.6); transform-origin: center top;
+}
+.scene #cust { width: 155px; height: 155px; left: 115px; top: auto; bottom: 8%; }
+.scene .slot.bob { left: 48px !important; top: 51% !important; width: 40px !important; height: 40px !important; }
+.scene .px, img[src*="assets/hero"], #dlg-img, #t-hero, img[src*="assets/munji"] { image-rendering: auto; }
+.scene .slot:not(.bob) { opacity: .96; }
+#bubble { background: #fffcf4f5; box-shadow: 0 3px 14px #43332730; }
