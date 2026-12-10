@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="assets/munji.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>퀴즈 카페 타이쿤</title>
 <meta name="claude:search" content="퀴즈 카페 타이쿤은 손님 주문 속 문제를 맞혀 작은 카페를 키우는 파스텔 도트 경영 게임입니다. 4지선다 문제를 풀어 코인을 벌고, 메뉴를 강화하고, 가구를 사서 카페를 꾸밉니다. 단골의 레시피를 모아 골목 축제에 나가는 세로형 모바일 타이쿤 게임입니다.">
@@ -234,11 +235,24 @@ button,.btn{font:inherit;color:var(--ink);cursor:pointer}
   <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기">‹</button><h2 class="h">구름이네 직원</h2></div>
   <div class="list" id="crew-list"></div>
 </section>
+<section class="scr sub" id="s-map" aria-label="구름이네 동네 지도"><div class="subhead"><button id="map-back" class="back" aria-label="산책으로 돌아가기">‹</button><h2 class="h">구름이네 동네</h2></div>
+  <div id="district-board" tabindex="0" aria-label="목적지를 누르거나 방향키로 이동">
+    <svg viewBox="0 0 360 320" aria-hidden="true"><defs>
+<symbol id="tree" viewBox="0 0 32 48"><ellipse cx="17" cy="43" rx="12" ry="4" fill="#71896f" opacity=".35"/><path d="M15 40V21" fill="none" stroke="#82694d" stroke-width="5"/><path d="M3 26Q0 18 6 14Q5 4 15 3Q25 1 26 12Q34 18 29 25Q25 32 16 30Q7 33 3 26" fill="#84a277"/><path d="M6 18Q6 8 16 8" fill="none" stroke="#b4ca91" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="home" viewBox="0 0 80 80"><path d="m6 53 39 20 31-16-39-20z" fill="#6e7757" opacity=".3"/><path d="m10 34 34 17v18L10 52z" fill="#f4dcb2"/><path d="m44 51 27-14v19L44 69z" fill="#d6b98c"/><path d="m4 36 14-23 36 17-11 25z" fill="#b66a54"/><path d="m18 13 27-9 29 33-20-7z" fill="#d68a71"/><path d="m18 37 18 9-3 7-19-9z" fill="#729781"/><path d="m20 47 8 4v10l-8-4z" fill="#775643"/><path d="m51 50 12-6v9l-12 6z" fill="#8ab3af"/></symbol>
+<symbol id="patio" viewBox="0 0 80 80"><path d="m2 52 43 21 33-17-42-21z" fill="#dab487"/><path d="m14 45 29 14 25-12-30-14z" fill="#eee0b7"/><ellipse cx="43" cy="47" rx="14" ry="6" fill="#a77d56"/><path d="M43 58V26" stroke="#846449" stroke-width="3"/><path d="M13 29 40 9l28 20-26 10z" fill="#f2c994"/><path d="M13 29 40 9 31 35zM45 38 40 9l17 24z" fill="#d67f6d"/><path d="m12 49 11 5v8l-11-5zm44 4 11-5v8l-11 5z" fill="#779475"/></symbol>
+<symbol id="branch" viewBox="0 0 80 80"><path d="m9 38 36 17v17L9 56z" fill="#f4dcb2"/><path d="m45 55 27-14v17L45 72z" fill="#cbaf8a"/><path d="m6 33 28-15 40 18-29 17z" fill="#86a896"/><path d="m6 33 39 20v6L6 39z" fill="#4e7563"/><path d="m16 45 10 5v10l-10-5zm34 12 14-7v8l-14 7z" fill="#81aba5"/><path d="m31 52 8 4v13l-8-4z" fill="#795e4d"/><path d="M23 27V13l17 7v14z" fill="#fcf3d6" stroke="#927253" stroke-width="2"/><path d="m27 21 8 3" stroke="#927253" stroke-width="2"/></symbol>
+<symbol id="sea" viewBox="0 0 80 80"><path d="m4 55 41 18 32-17-41-18z" fill="#c6a17b"/><path d="m14 37 29 15v15L14 53z" fill="#faf1d8"/><path d="m43 52 22-12v15L43 67z" fill="#dbccb1"/><path d="m8 37 10-16 31 14-6 18z" fill="#739fba"/><path d="m18 21 22-10 28 28-19-4z" fill="#99c4ce"/><path d="m21 44 13 7v8l-13-6z" fill="#729ea7"/><path d="M61 36V14l12 5-12 5" fill="#e2a56d" stroke="#a28463" stroke-width="2"/></symbol>
+</defs><rect width="360" height="320" fill="#dcebe2"/><g id="town-tiles"></g><g id="town-buildings"></g></svg>
+    <div id="town-pins"></div><img id="town-hero" alt="내 캐릭터">
+  </div>
+  <article id="district-info" class="walk-journal" aria-live="polite"></article>
+</section>
 <section class="scr sub" id="s-walk" aria-label="카페 산책">
   <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기">‹</button><h2 class="h">영업 전 산책</h2></div>
   <div id="walk-room" class="scene" tabindex="0" aria-label="카페 바닥. 방향키 또는 바닥을 눌러 이동"></div>
   <div class="walk-journal"><h3 class="h">창가의 작은 정원</h3><p id="walk-note" role="status"></p>
-  <button class="btn" id="walk-act">살펴보기</button><small>바닥을 누르거나 방향키로 걸어요. 인물을 누르면 곁으로 다가가요.</small></div>
+  <button class="btn" id="town-open">동네로 나가기</button><button class="btn" id="walk-act">살펴보기</button><small>바닥을 누르거나 방향키로 걸어요. 인물을 누르면 곁으로 다가가요.</small></div>
 </section>
 <section class="scr sub" id="s-menu" aria-label="메뉴 관리">
   <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">메뉴 관리</h2><div class="pill"><span class="num" id="m-coin">0</span> 코인</div></div>

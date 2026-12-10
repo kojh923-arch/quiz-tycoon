@@ -62,7 +62,7 @@ const LINES = {
 // ---------------------------------------------------------------- state
 const KEY = 'qct-save-v1';
 const fresh = () => ({
-  staff: { barista:0, server:0 }, herbStep:0, lastVisit:Date.now(), v: 1, started: false, hero: 'heroine', grade: 4, subj: Object.fromEntries(SUBJ.map(s => [s, true])),
+  districts:{ home:true }, staff: { barista:0, server:0 }, herbStep:0, lastVisit:Date.now(), v: 1, started: false, hero: 'heroine', grade: 4, subj: Object.fromEntries(SUBJ.map(s => [s, true])),
   timer: true, sound: true, day: 1, coins: 120, earned: 0, rs: 0, rn: 0, best: 0,
   menus: { americano: 1 }, owned: { wp_cream: 1, fl_wood: 1, w_clock: 1, p_cactus: 1 },
   placed: { table: [], lamp: [], wall: ['w_clock'], plant: ['p_cactus'], counter: [], wallpaper: ['wp_cream'], floor: ['fl_wood'] },
@@ -71,6 +71,7 @@ const fresh = () => ({
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || S.v !== 1) S = fresh();
+S.districts ??= { home:true };
 S.staff ??= { barista:0, server:0 };
 S.herbStep ??= 0;
 S.lastVisit ??= Date.now();
@@ -79,7 +80,15 @@ S.rushBest ??= 0;
 S.festivalDone ??= false;
 const save = () => { try { S.lastVisit = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-const attr = () => Object.values(S.placed).flat().reduce((a, id) => a + (IT[id] ? IT[id].attr : 0), 0);
+const DISTRICTS = [
+  {id:'home', name:'구름이네', cost:0, best:0, total:0, x:111, y:124, note:'창가에서 하늘이가 기다려요.'},
+  {id:'patio', name:'햇살 테라스', cost:180, best:1, total:3000, x:250, y:137, note:'손님들이 화분 곁에 앉아 쉬어 가요.'},
+  {id:'branch', name:'골목 2호점', cost:650, best:3, total:4500, x:106, y:181, note:'골목 손님들에게 테이크아웃 음료를 건네요.'},
+  {id:'sea', name:'바닷가 지점', cost:1200, best:5, total:6500, x:237, y:197, note:'바닷길 산책을 마친 손님들이 들러요.'}
+];
+const expansionCount = () => DISTRICTS.slice(1).filter(z => S.districts[z.id]).length;
+const appealLimit = () => 300 + expansionCount() * 40;
+const attr = () => Math.min(appealLimit(), expansionCount() * 8 + Object.values(S.placed).flat().reduce((a,id) => a + (IT[id]?.attr || 0), 0));
 const lvl = id => S.menus[id] || 0;
 const priceOf = m => Math.round(m.price * LVM[Math.max(0, lvl(m.id) - 1)]);
 const upCost = m => Math.round(Math.max(m.cost, 100) * [0, 0.8, 1.6][lvl(m.id)]);
@@ -108,6 +117,7 @@ function show(id) {
   document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 's-cafe') renderCafe();
   if (id === 's-deco') { previewId = null; renderDeco(); }
+  if (id === 's-map') openMap(); else cancelMapWalk();
   if (id === 's-walk') enterWalk(); else stopWalk();
   if (id === 's-staff') renderStaff();
   if (id === 's-menu') renderMenu();
@@ -202,7 +212,7 @@ function hud() {
   const clues = Object.keys(S.clues).length;
   const p = S.festivalDone ? 1 : S.clear ? clues / 3 : Math.min(1, S.earned / GOAL);
   $('#goal-bar').style.width = (p * 100) + '%';
-  $('#goal-txt').textContent = S.clear ? (S.festivalDone ? '축제 성공 · 구름이네' : clues === 3 ? '3장 · 골목 축제' : '2장 · 할머니의 레시피 ' + clues + ' / 3') : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
+  $('#goal-txt').textContent = S.clear ? (S.festivalDone ? (S.districts.sea ? '4장 완료 · 바닷가 지점' : '4장 · 구름이네 2호점') : clues === 3 ? '3장 · 골목 축제' : '2장 · 할머니의 레시피 ' + clues + ' / 3') : `1장 목표: 월세 모으기 ${fmt(Math.min(S.earned, GOAL))} / ${fmt(GOAL)}`;
 }
 
 function renderCafe() {
@@ -593,7 +603,7 @@ let previewId = null;
 function renderDeco() {
   $('#dscene').innerHTML = sceneHTML(false, IT[previewId]);
   $('#d-coin').textContent = fmt(S.coins);
-  const a = attr(); $('#d-attr').textContent = a; $('#d-abar').style.width = Math.min(100, a / 2) + '%';
+  const a = attr(); $('#d-attr').textContent = a; $('#d-abar').style.width = Math.min(100, a / appealLimit() * 100) + '%';
   $('#d-cats').innerHTML = CATS.map(c => `<button role="tab" aria-selected="${c.id === DCAT}" data-c="${c.id}">${c.name}</button>`).join('');
   const itemScroll = $('#d-items').scrollLeft;
   $('#d-items').innerHTML = ITEMS.filter(i => i.cat === DCAT).map(i => {
@@ -977,7 +987,7 @@ const crew = {
   server:{ name:'서버 가을', art:'hero', effect:'손님이 조금 더 기다려 줘요.' }
 };
 const crewCosts = [160, 260, 420, 640, 900];
-const hourlyIncome = () => attr() * 2 + (S.staff.barista + S.staff.server) * 10;
+const hourlyIncome = () => attr() * 2 + (S.staff.barista + S.staff.server) * 10 + expansionCount() * 12;
 function renderStaff() {
   $('#crew-list').innerHTML = `<p>보유 ${fmt(S.coins)}코인 · 자동 수익 시간당 ${hourlyIncome()}코인</p>` +
     Object.entries(crew).map(([role, member]) => {
@@ -1079,6 +1089,97 @@ $('#walk-act').onclick = () => {
   const remarks={barista:'연습한 만큼 초록 띠가 넓어졌어요. 러시 때 제가 도울게요!',server:'기다리는 손님에게 먼저 인사하고 올게요.',guide:herbNotes[S.herbStep],water:'맑은 물이 준비돼 있어요.',planter:S.herbStep>=3?'잎이 햇빛을 받고 있어요.':'햇빛이 잘 드는 빈 화분이에요.'};
   const message=remarks[nearby];
   talk([[nearby in crew ? nearby : nearby==='guide' ? 'haneul' : 'me',message]]);
+};
+const townIntro = [
+  ['rival','바닷길에 빈 가게가 났더군. 브라운빈도 그 자리를 보고 있어.'],
+  ['me','저도 가 보고 싶어요. 그런데 여기 손님들은 누가 맞아요?'],
+  ['haneul','우선 테라스부터 열어요. 책 읽을 자리 하나면 제가 첫 손님 할게요.'],
+  ['grandma','두 번째 가게를 열 때는 손님들이 어디서 쉬고 싶어 하는지 물어보렴.'],
+  ['rival','좋아. 바닷길 문 여는 날, 누가 이웃을 더 잘 맞는지 보자고.'],
+  ['me','그럼 우리 2호점의 첫 준비는 골목을 걷는 거예요.']
+];
+let mapIndex = 0, mapFrame = 0, mapMoving = false;
+let mapPos = { x:111, y:124 };
+function cancelMapWalk() {
+  cancelAnimationFrame(mapFrame); mapMoving = false;
+}
+function tileArt() {
+  const parts=[];
+  for (let r=0;r<7;r++) for (let c=0;c<7;c++) {
+    const x=180+(c-r)*25, y=66+(r+c)*12.5;
+    const coast=c>=5 && r>=3, lane=c===3 || r===3;
+    const color=coast ? ['#9ecac3','#aed5c9'] : lane ? ['#e7cfaa','#efdbb9'] : ['#afbf91','#bdcda0'];
+    parts.push(`<path d="M${x} ${y}l25 12.5-25 12.5-25-12.5z" fill="${color[(r+c)%2]}" stroke="#f6edcb" stroke-opacity=".32"/>`);
+  }
+  return parts.join('')+'<path d="M111 124L177 162 250 137M177 162L106 181M177 162L237 197" fill="none" stroke="#e8d4ae" stroke-width="12" stroke-linecap="round"/>';
+}
+function positionMapHero() {
+  const el=$('#town-hero');
+  el.style.left=mapPos.x/360*100+'%'; el.style.top=mapPos.y/320*100+'%';
+}
+function openMap() {
+  mapIndex=0; mapPos={x:111,y:124}; $('#town-hero').src=A(S.hero);
+  $('#town-tiles').innerHTML=tileArt();
+  renderDistrict(); positionMapHero(); $('#district-board').focus();
+  if (S.festivalDone && !S.seen.townIntro) { S.seen.townIntro=true; save(); talk(townIntro); }
+}
+function canOpenDistrict(i) {
+  const z=DISTRICTS[i];
+  return i>0 && !S.districts[z.id] && S.festivalDone && S.districts[DISTRICTS[i-1].id] &&
+    S.rushBest>=z.best && S.earned>=z.total && S.coins>=z.cost;
+}
+function renderDistrict() {
+  const z=DISTRICTS[mapIndex], opened=S.districts[z.id];
+  $('#town-buildings').innerHTML='<use href="#tree" x="122" y="68" width="30" height="45"/><use href="#tree" x="171" y="49" width="29" height="44"/><use href="#tree" x="62" y="139" width="32" height="48"/>' +
+    DISTRICTS.map(d=>`<use href="#${d.id}" x="${d.x-33}" y="${d.y-53}" width="66" height="66" class="${S.districts[d.id]?'':'unopened'}"/>`).join('');
+  $('#town-pins').innerHTML=DISTRICTS.map((d,i)=>`<button data-district="${i}" aria-pressed="${i===mapIndex}" style="left:${d.x/360*100}%;top:${(d.y+22)/320*100}%">${S.districts[d.id]?'':'🔒'}${d.name}</button>`).join('');
+  const conditions=opened ? z.note : [
+    [S.festivalDone,'골목 축제 성공'],[S.districts[DISTRICTS[mapIndex-1].id],DISTRICTS[mapIndex-1].name+' 개점'],
+    [S.rushBest>=z.best,`러시 최고 ${S.rushBest||0} / ${z.best}명`],[S.earned>=z.total,`누적 수입 ${fmt(S.earned)} / ${fmt(z.total)}`]
+  ].map(([ok,label])=>(ok?'✓ ':'○ ')+label).join('<br>');
+  $('#district-info').innerHTML=`<h3>${z.name}</h3><p>${conditions}</p>
+    <small>${opened ? '동네 매력도 상한 '+appealLimit()+' · 자동 수익 시간당 '+hourlyIncome()+'코인' : '개점하면 매력도 +8 · 상한 +40 · 시간당 수익 +28코인'}</small>
+    <button class="btn" id="district-action" ${mapMoving || (!opened && !canOpenDistrict(mapIndex))?'disabled':''}>${mapMoving?'걸어가는 중…':opened?(mapIndex===0?'카페로 들어가기':'이웃과 이야기하기'):fmt(z.cost)+'코인으로 열기'}</button>
+    <small>보유 ${fmt(S.coins)}코인</small>`;
+  $('#district-action').onclick=actAtDistrict;
+}
+function actAtDistrict() {
+  if (mapMoving) return;
+  const i=mapIndex,z=DISTRICTS[i];
+  if (S.districts[z.id]) {
+    if (!i) return show('s-cafe');
+    return talk([[['me','haneul','grandma','rival'][i],['','창가에서 키운 허브 향이 바람을 타고 여기까지 와요.','두 가게 사이에 쉴 자리가 생겼구나. 내가 매일 들르마.','바닷길을 함께 돌보자고. 내일은 내가 테이블을 닦지.'][i]]]);
+  }
+  if (!canOpenDistrict(i)) return;
+  ask(z.name+'을 '+fmt(z.cost)+'코인으로 열까요?',()=>{
+    if (!canOpenDistrict(i)) return;
+    S.coins-=z.cost; S.districts[z.id]=true; save(); snd('buy'); renderDistrict();
+    talk(i===3 ? [['rival','바닷길에 자네를 기다리는 이웃이 이렇게 많았군. 오늘은 내가 첫 주문을 하지.'],['me','어서 오세요! 바닷가 구름이네의 첫 잔이에요.']]
+      : [[i===1?'haneul':'grandma',i===1?'책을 들고 왔어요. 오늘부터 여기가 제 단골 자리예요!':'골목 2호점 첫날이구나. 할머니의 노트에 오늘 날짜도 적어 두렴.']]);
+  });
+}
+function visitDistrict(i) {
+  if (mapMoving || i===mapIndex) return;
+  mapIndex=i; mapMoving=true; renderDistrict(); snd('click');
+  const route=[{x:177,y:162},DISTRICTS[i]];
+  let last=performance.now();
+  function step(t) {
+    const dest=route[0], dx=dest.x-mapPos.x,dy=dest.y-mapPos.y,len=Math.hypot(dx,dy);
+    const travel=Math.min(len,Math.max(0,t-last)*.2); last=t;
+    if (len) {mapPos.x+=dx/len*travel;mapPos.y+=dy/len*travel;}
+    positionMapHero();
+    if(travel===len) route.shift();
+    if(route.length) mapFrame=requestAnimationFrame(step);
+    else {mapMoving=false;renderDistrict();}
+  }
+  mapFrame=requestAnimationFrame(step);
+}
+$('#town-open').onclick=()=>show('s-map');
+$('#map-back').onclick=()=>show('s-walk');
+$('#town-pins').onclick=e=>{const b=e.target.closest('[data-district]');if(b)visitDistrict(+b.dataset.district);};
+$('#district-board').onkeydown=e=>{
+  const moves={ArrowRight:mapIndex|1,ArrowLeft:mapIndex&2,ArrowDown:mapIndex|2,ArrowUp:mapIndex&1};
+  if(e.key in moves){e.preventDefault();visitDistrict(moves[e.key]);}
 };
 settleAway();
 // ---------------------------------------------------------------- fit
