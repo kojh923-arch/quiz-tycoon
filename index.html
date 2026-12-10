@@ -180,6 +180,7 @@ button,.btn{font:inherit;color:var(--ink);cursor:pointer}
   <nav id="tabs" aria-label="메뉴">
     <button id="t-deco"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h16v4H4zM6 18v3M18 18v3M6 14V9a6 6 0 0 1 12 0v5"/></svg>꾸미기</button>
     <button id="t-menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></svg>메뉴</button>
+    <button id="t-staff"><span aria-hidden="true">☕</span>직원</button>
     <button id="t-book"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>도감</button>
     <button id="t-set"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4033" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>설정</button>
   </nav>
@@ -228,6 +229,16 @@ button,.btn{font:inherit;color:var(--ink);cursor:pointer}
     <button class="btn" id="rush-serve">쟁반 건네기</button>
     <p id="rush-score"></p>
   </div>
+</section>
+<section class="scr sub" id="s-staff" aria-label="직원">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기">‹</button><h2 class="h">구름이네 직원</h2></div>
+  <div class="list" id="crew-list"></div>
+</section>
+<section class="scr sub" id="s-walk" aria-label="카페 산책">
+  <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기">‹</button><h2 class="h">영업 전 산책</h2></div>
+  <div id="walk-room" class="scene" tabindex="0" aria-label="카페 바닥. 방향키 또는 바닥을 눌러 이동"></div>
+  <div class="walk-journal"><h3 class="h">창가의 작은 정원</h3><p id="walk-note" role="status"></p>
+  <button class="btn" id="walk-act">살펴보기</button><small>바닥을 누르거나 방향키로 걸어요. 인물을 누르면 곁으로 다가가요.</small></div>
 </section>
 <section class="scr sub" id="s-menu" aria-label="메뉴 관리">
   <div class="subhead"><button class="back" data-back aria-label="카페로 돌아가기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5B4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg></button><h2 class="h" style="margin:0;flex:1;font-size:24px">메뉴 관리</h2><div class="pill"><span class="num" id="m-coin">0</span> 코인</div></div>

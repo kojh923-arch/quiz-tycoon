@@ -62,7 +62,7 @@ const LINES = {
 // ---------------------------------------------------------------- state
 const KEY = 'qct-save-v1';
 const fresh = () => ({
-  v: 1, started: false, hero: 'heroine', grade: 4, subj: Object.fromEntries(SUBJ.map(s => [s, true])),
+  staff: { barista:0, server:0 }, herbStep:0, lastVisit:Date.now(), v: 1, started: false, hero: 'heroine', grade: 4, subj: Object.fromEntries(SUBJ.map(s => [s, true])),
   timer: true, sound: true, day: 1, coins: 120, earned: 0, rs: 0, rn: 0, best: 0,
   menus: { americano: 1 }, owned: { wp_cream: 1, fl_wood: 1, w_clock: 1, p_cactus: 1 },
   placed: { table: [], lamp: [], wall: ['w_clock'], plant: ['p_cactus'], counter: [], wallpaper: ['wp_cream'], floor: ['fl_wood'] },
@@ -71,10 +71,13 @@ const fresh = () => ({
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || S.v !== 1) S = fresh();
+S.staff ??= { barista:0, server:0 };
+S.herbStep ??= 0;
+S.lastVisit ??= Date.now();
 S.clues ??= {};
 S.rushBest ??= 0;
 S.festivalDone ??= false;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { S.lastVisit = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const attr = () => Object.values(S.placed).flat().reduce((a, id) => a + (IT[id] ? IT[id].attr : 0), 0);
 const lvl = id => S.menus[id] || 0;
@@ -105,6 +108,8 @@ function show(id) {
   document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 's-cafe') renderCafe();
   if (id === 's-deco') { previewId = null; renderDeco(); }
+  if (id === 's-walk') enterWalk(); else stopWalk();
+  if (id === 's-staff') renderStaff();
   if (id === 's-menu') renderMenu();
   if (id === 's-book') renderBook();
   if (id === 's-set') renderSet();
@@ -131,9 +136,9 @@ function talk(lines, cb) { DQ = lines.slice(); DCB = cb; $('#dlg').classList.add
 function nextLine() {
   const l = DQ.shift();
   if (!l) { $('#dlg').classList.remove('on'); const c = DCB; DCB = null; if (c) c(); return; }
-  const who = l[0] === 'me' ? S.hero : l[0];
+  const who = l[0] === 'me' ? S.hero : (crew[l[0]]?.art || l[0]);
   $('#dlg-img').src = A(who);
-  $('#dlg-who').textContent = l[0] === 'me' ? '나' : CUST[who].name;
+  $('#dlg-who').textContent = l[0] === 'me' ? '나' : (crew[l[0]]?.name || CUST[who].name);
   $('#dlg-txt').textContent = l[1];
   snd('click');
 }
@@ -167,6 +172,7 @@ function sceneHTML(withCust, preview) {
   const wp = IT[placed.wallpaper[0]] || IT.wp_cream;
   const fl = IT[placed.floor[0]] || IT.fl_wood;
   let h = `<div class="wall" style="${materialStyle(wp)};opacity:${wp.id === 'wp_cream' ? 0 : .38}"></div><div class="floor" style="${materialStyle(fl)};opacity:${fl.id === 'fl_wood' ? 0 : .64}"></div>`;
+  if (S.herbStep >= 3) h += '<span class="herb-pot" aria-label="함께 키운 창가 허브">🌿</span>';
   if (S.festivalDone) h += '<div style="position:absolute;left:215px;top:73px;z-index:3;background:#ffe5a4;color:#483925;padding:3px 10px;border-radius:8px;font:14px Jua">골목 축제 기념 카페</div>';
   h += '<div class="cafe-window"></div><div class="cafe-sun"></div><div class="cafe-shelf"></div><div class="cafe-board" aria-hidden="true">구름이네</div><div class="cafe-rug"></div><div class="counter"></div><div class="espresso"></div>';
   h += '<img class="cafe-stock" src="' + A('m_muffin') + '" alt="">';
@@ -202,7 +208,14 @@ function hud() {
 function renderCafe() {
   $('#scene').innerHTML = sceneHTML(true);
   hud();
-  if (!DAY) idleView();
+  if (!DAY) {
+    idleView();
+    if (!S.shift) {
+      const walk = document.createElement('button');
+      walk.id = 'walk-open'; walk.className = 'btn'; walk.textContent = '카페 산책';
+      walk.onclick = () => show('s-walk'); $('#scene').append(walk);
+    }
+  }
 }
 
 function idleView() {
@@ -267,6 +280,7 @@ function checkpoint(index = DAY.i, question = Q) {
   save();
 }
 function startDay() {
+  $('#walk-open')?.remove();
   snd('day');
   const event = nextStory();
   const festival = S.clear && !event && !S.festivalDone;
@@ -842,7 +856,7 @@ function newRushGuest(now) {
   const menus = MENUS.filter(menu => lvl(menu.id));
   const menu = menus[Math.floor(Math.random() * menus.length)];
   const quantity = 1 + Math.floor(Math.random() * 3);
-  const patience = 14000 + quantity * 2200;
+  const patience = 14000 + quantity * 2200 + S.staff.server * 2000;
   return { cid: GEN[Math.floor(Math.random() * GEN.length)], menu, quantity, special: Math.random() < .2, answered: false, multiplier: 1, filled: 0, expires: now + patience, patience };
 }
 function drawRush() {
@@ -924,6 +938,8 @@ $('#rush-start').onclick = () => {
   const now = performance.now();
   rush = { pourStart:now, boostEnd:0, end:now+60000, seats:Array.from({length:3}, () => newRushGuest(now)), selected:0,
     served:0, missed:0, combo:0, best:0, coins:0 };
+  $('.rush-meter i').style.left = (pourBand.low - S.staff.barista * 2) + '%';
+  $('.rush-meter i').style.width = (pourBand.high - pourBand.low + S.staff.barista * 4) + '%';
   show('s-rush'); drawRush(); snd('day');
   $('#rush-note').textContent = '손님을 골라 초록 띠에서 눌러요. 주문 수만큼 담아 건네세요.';
   rushFrame(now);
@@ -939,7 +955,7 @@ $('#rush-make').onclick = () => {
   if (!updateRush(performance.now())) return;
   const g = rush.seats[rush.selected];
   if (g.filled >= g.quantity || (g.special && !g.answered)) return;
-  if (rush.level < pourBand.low || rush.level > pourBand.high) {
+  if (rush.level < pourBand.low - S.staff.barista * 2 || rush.level > pourBand.high + S.staff.barista * 2) {
     $('#rush-note').textContent = '조금만 더! 초록 띠에 맞춰 보세요.'; return;
   }
   g.filled++; rush.pourStart = performance.now(); snd('ok'); drawRush();
@@ -956,6 +972,115 @@ $('#rush-serve').onclick = () => {
   snd('coin'); drawRush(); $('#rush-note').textContent = '고마워요! 다음 주문이 들어왔어요.';
 };
 
+const crew = {
+  barista:{ name:'바리스타 봄', art:'heroine', effect:'러시 제작의 초록 띠가 넓어져요.' },
+  server:{ name:'서버 가을', art:'hero', effect:'손님이 조금 더 기다려 줘요.' }
+};
+const crewCosts = [160, 260, 420, 640, 900];
+const hourlyIncome = () => attr() * 2 + (S.staff.barista + S.staff.server) * 10;
+function renderStaff() {
+  $('#crew-list').innerHTML = `<p>보유 ${fmt(S.coins)}코인 · 자동 수익 시간당 ${hourlyIncome()}코인</p>` +
+    Object.entries(crew).map(([role, member]) => {
+      const level = S.staff[role], cost = crewCosts[level];
+      return `<article class="crew-card"><img src="${A(member.art)}" alt=""><div><h3>${member.name}</h3>
+        <p>${level ? '레벨 ' + level + ' / 5' : '함께 일할 수 있어요'}</p><p>${member.effect}</p>
+        <button class="btn" data-hire="${role}" ${level >= 5 || S.coins < cost ? 'disabled' : ''}>${level >= 5 ? '최고 레벨' : (level ? '훈련' : '고용') + ' · ' + cost + '코인'}</button></div></article>`;
+    }).join('');
+}
+$('#t-staff').onclick = () => { snd('click'); show('s-staff'); };
+$('#crew-list').onclick = e => {
+  const button = e.target.closest('[data-hire]');
+  if (!button || button.disabled) return;
+  const role = button.dataset.hire, cost = crewCosts[S.staff[role]];
+  if (!cost || S.coins < cost) return;
+  S.coins -= cost; S.staff[role]++; save(); snd('buy'); renderStaff();
+};
+function settleAway() {
+  if (!S.started) return;
+  const hours = Math.max(0, Math.min(2, (Date.now() - S.lastVisit) / 3600000));
+  const reward = Math.floor(hourlyIncome() * hours);
+  S.coins += reward; S.earned += reward; save();
+  if (!reward) return;
+  $('#res-box').innerHTML = `<h2 class="h">돌아오셨군요!</h2><p>쉬는 동안 카페에서 ${fmt(reward)}코인을 벌었어요.</p><button class="btn" id="away-ok">확인</button>`;
+  $('#res').classList.add('on'); $('#away-ok').onclick = () => $('#res').classList.remove('on');
+}
+function markVisit() {
+  if (!S.started) return;
+  try {
+    const latest = JSON.parse(localStorage.getItem(KEY));
+    if (!latest?.started) return;
+    latest.lastVisit = Date.now(); localStorage.setItem(KEY, JSON.stringify(latest)); S.lastVisit = latest.lastVisit;
+  } catch {}
+}
+setInterval(() => { if (!document.hidden) markVisit(); }, 30000);
+window.addEventListener('pagehide', markVisit);
+document.addEventListener('visibilitychange', () => { if (document.hidden) markVisit(); });
+
+const walkStops = {
+  guide:{ x:28,y:74,name:'하늘이',art:'haneul' },
+  water:{ x:76,y:63,name:'물뿌리개',icon:'💧' },
+  planter:{ x:17,y:91,name:'창가 화분',icon:'🪴' },
+  barista:{ x:54,y:66,name:'바리스타 봄',art:'heroine' },
+  server:{ x:82,y:90,name:'서버 가을',art:'hero' }
+};
+const herbNotes = ['하늘이가 씨앗 봉투를 들고 기다려요.', '물뿌리개에 물을 받아요.', '창가 화분에 물을 주어요.', '허브 잎이 펼쳐졌어요. 하늘이에게 보여 주세요.', '창가 정원이 완성됐어요. 언제든 들러 보세요.'];
+let walkFrame = 0, walker = {x:48,y:88}, destination = null, nearby = null;
+function stopWalk() { cancelAnimationFrame(walkFrame); destination = null; }
+function enterWalk() {
+  const room = $('#walk-room');
+  room.innerHTML = sceneHTML(false) + Object.entries(walkStops).filter(([id]) => !(id in crew) || S.staff[id]).map(([id,p]) =>
+    `<button class="walk-stop" data-stop="${id}" style="left:${p.x}%;top:${p.y}%">${p.art ? '<img src="'+A(p.art)+'" alt="">' : p.icon}<small>${p.name}</small></button>`).join('') +
+    `<img id="walker" src="${A(S.hero)}" alt="내 캐릭터">`;
+  refreshWalk(); room.focus();
+}
+function refreshWalk() {
+  const actor = $('#walker');
+  actor.style.left = walker.x+'%'; actor.style.top = walker.y+'%';
+  nearby = Object.keys(walkStops).filter(id => !(id in crew) || S.staff[id]).sort((a,b)=>distance(a)-distance(b))[0];
+  if (distance(nearby)>11) nearby = null;
+  $('#walk-act').disabled = !nearby;
+  $('#walk-act').textContent = nearby ? walkStops[nearby].name+' · 살펴보기' : '가까이 걸어가세요';
+  $('#walk-note').textContent = herbNotes[S.herbStep];
+}
+function distance(id) { return Math.hypot(walker.x-walkStops[id].x,walker.y-walkStops[id].y); }
+function walkTo(x,y) {
+  stopWalk();
+  destination = {x:Math.max(7,Math.min(93,x)),y:Math.max(60,Math.min(94,y))};
+  let previous = performance.now();
+  function step(time) {
+    if (!destination) return;
+    const dx=destination.x-walker.x, dy=destination.y-walker.y, length=Math.hypot(dx,dy);
+    const travel=Math.min(length,(time-previous)*.065); previous=time;
+    if (length) { walker.x+=dx/length*travel; walker.y+=dy/length*travel; }
+    refreshWalk(); $('#walker').classList.toggle('walking',travel<length);
+    if (travel<length) walkFrame=requestAnimationFrame(step); else destination=null;
+  }
+  walkFrame=requestAnimationFrame(step);
+}
+$('#walk-room').onclick = e => {
+  const stop = walkStops[e.target.closest('[data-stop]')?.dataset.stop];
+  const rect=e.currentTarget.getBoundingClientRect();
+  walkTo(stop ? stop.x+4 : (e.clientX-rect.left)/rect.width*100,stop ? stop.y : (e.clientY-rect.top)/rect.height*100);
+};
+$('#walk-room').onkeydown = e => {
+  const moves={ArrowLeft:[-9,0],ArrowRight:[9,0],ArrowUp:[0,-7],ArrowDown:[0,7]};
+  if (!moves[e.key]) return;
+  e.preventDefault(); const origin=destination||walker, [dx,dy]=moves[e.key]; walkTo(origin.x+dx,origin.y+dy);
+};
+$('#walk-act').onclick = () => {
+  if (!nearby) return;
+  stopWalk();
+  const steps=['guide','water','planter','guide'];
+  if (nearby===steps[S.herbStep]) {
+    const lines=['작은 씨앗을 가져왔어요. 물을 받아서 창가에 같이 심을래요?', '물뿌리개를 채웠어요. 이제 씨앗을 심으러 가요.', '흙에 씨앗을 심고 물을 주었어요. 시간이 흘러 작은 잎이 나왔어요.', '잎에서 향기가 나요! 우리 카페에 정원이 생겼네요.'];
+    const message=lines[S.herbStep++]; save(); snd('ok'); enterWalk();
+    talk([[nearby==='guide'?'haneul':'me',message]]); return;
+  }
+  const remarks={barista:'연습한 만큼 초록 띠가 넓어졌어요. 러시 때 제가 도울게요!',server:'기다리는 손님에게 먼저 인사하고 올게요.',guide:herbNotes[S.herbStep],water:'맑은 물이 준비돼 있어요.',planter:S.herbStep>=3?'잎이 햇빛을 받고 있어요.':'햇빛이 잘 드는 빈 화분이에요.'};
+  const message=remarks[nearby];
+  talk([[nearby in crew ? nearby : nearby==='guide' ? 'haneul' : 'me',message]]);
+};
+settleAway();
 // ---------------------------------------------------------------- fit
 const stage = $('#stage');
 function fit() {
