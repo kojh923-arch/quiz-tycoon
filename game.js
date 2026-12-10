@@ -72,6 +72,7 @@ let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || S.v !== 1) S = fresh();
 S.clues ??= {};
+S.rushBest ??= 0;
 S.festivalDone ??= false;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -205,6 +206,7 @@ function renderCafe() {
 }
 
 function idleView() {
+  $('#rush-start').hidden = !S.festivalDone || !!S.shift;
   $('#explain').style.display = 'none';
   $('#idle').style.display = 'block'; $('#quiz').style.display = 'none'; $('#tabs').style.display = 'grid';
   const unlocked = MENUS.filter(m => lvl(m.id));
@@ -335,6 +337,8 @@ function nextCustomer() {
     if (Q.tray) showTray(); else showQuiz();
   }, 480);
 }
+const itemImage = id => `<img src="${A('m_' + id)}" alt="">`;
+const pourBand = { low: 70, high: 85 };
 function showTray() {
   LOCK = true;
   const card = $('#qcard');
@@ -344,7 +348,7 @@ function showTray() {
   $('#quiz').append(tray);
   const menu = id => MENUS.find(m => m.id === id);
   const goods = [...new Set([...Q.order, 'muffin', 'lemon', 'strawberry'])].slice(0, 4);
-  const itemImage = id => `<img src="${A('m_' + id)}" alt="">`;
+
   function draw(note) {
     tray.innerHTML = `<small>창가 테이블 · 포장 주문 ${DAY.i + 1}/${DAY.q.length}</small>
       <h2>쟁반을 차려 주세요</h2><p>주문 순서 · ${Q.order.map(id => menu(id).name).join(' → ')}</p>
@@ -771,12 +775,12 @@ function pourDrink(task) {
   box.querySelectorAll('[data-pour]').forEach(button => {
     button.onclick = () => {
       level += Number(button.dataset.pour);
-      if (level > 85) { level = 0; update('초록 띠를 넘었어요. 새 컵으로 다시!'); }
+      if (level > pourBand.high) { level = 0; update('초록 띠를 넘었어요. 새 컵으로 다시!'); }
       else update('주문 70~85%');
     };
   });
   $('#serve-cup').onclick = () => {
-    if (level < 70) return update('아직 부족해요');
+    if (level < pourBand.low) return update('아직 부족해요');
     S.clues[task.id] = true;
     if (!nextStory()) S.menus.cloudcake ||= 1;
     save(); modal.classList.remove('on'); renderCafe();
@@ -819,6 +823,96 @@ $('#t-menu').addEventListener('click', () => { snd('click'); show('s-menu'); });
 $('#t-book').addEventListener('click', () => { snd('click'); show('s-book'); });
 $('#t-set').addEventListener('click', () => { snd('click'); show('s-set'); });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { snd('click'); show('s-cafe'); }));
+
+// Festival encore: a separate sixty-second service.
+let rush = null;
+function newRushGuest(now) {
+  const menus = MENUS.filter(menu => lvl(menu.id));
+  const menu = menus[Math.floor(Math.random() * menus.length)];
+  const quantity = 1 + Math.floor(Math.random() * 3);
+  const patience = 14000 + quantity * 2200;
+  return { cid: GEN[Math.floor(Math.random() * GEN.length)], menu, quantity, filled: 0, expires: now + patience, patience };
+}
+function drawRush() {
+  const guest = rush.seats[rush.selected];
+  $('#rush-seats').innerHTML = rush.seats.map((g, index) => `<button data-seat="${index}" aria-pressed="${index === rush.selected}" aria-label="${CUST[g.cid].name}, ${g.menu.name} ${g.quantity}개">
+    <span class="rush-bubble">${itemImage(g.menu.id)} ×${g.quantity}</span><img class="rush-person" src="${A(g.cid)}" alt="">
+    <progress max="1" value="1" aria-label="기다리는 시간"></progress></button>`).join('');
+  $('#rush-ticket').textContent = CUST[guest.cid].name + ' · ' + guest.menu.name + ' ' + guest.quantity + '개';
+  $('#rush-tray').innerHTML = Array.from({length:guest.quantity}, (_, i) => i < guest.filled ? itemImage(guest.menu.id) : '<span>＋</span>').join('');
+  $('#rush-make').disabled = guest.filled === guest.quantity;
+  $('#rush-serve').disabled = guest.filled !== guest.quantity;
+  $('#rush-score').textContent = `서빙 ${rush.served}명 · ${rush.combo}콤보 · ${rush.coins}코인`;
+}
+function finishRush() {
+  const result = rush;
+  rush = null;
+  cancelAnimationFrame(result.frame);
+  S.coins += result.coins; S.earned += result.coins;
+  S.rushBest = Math.max(S.rushBest || 0, result.served);
+  save(); snd('day'); show('s-cafe');
+  $('#res-box').innerHTML = `<h2 class="h">러시 타임 마감</h2>
+    <p>서빙한 손님 ${result.served}명</p><p>놓친 손님 ${result.missed}명</p>
+    <p>최고 콤보 ${result.best}회</p><p>오늘 번 코인 +${result.coins}</p>
+    <button class="btn" id="rush-return">카페로 돌아가기</button>`;
+  $('#res').classList.add('on');
+  $('#rush-return').onclick = () => $('#res').classList.remove('on');
+}
+function updateRush(now) {
+  if (!rush) return false;
+  if (now >= rush.end) { finishRush(); return false; }
+  let changed = false;
+  rush.seats.forEach((guest, i) => {
+    if (now < guest.expires) return;
+    rush.missed++; rush.combo = 0;
+    rush.seats[i] = newRushGuest(now); changed = true;
+  });
+  if (changed) { drawRush(); $('#rush-note').textContent = '손님이 떠났어요. 새 주문을 확인해요.'; }
+  $('#rush-clock').textContent = Math.ceil((rush.end - now) / 1000) + '초';
+  $('#rush-seats').querySelectorAll('progress').forEach((bar,i) => {
+    const g = rush.seats[i]; bar.value = (g.expires - now) / g.patience;
+  });
+  rush.level = 100 - Math.abs(((now - rush.pourStart) / 18) % 200 - 100);
+  $('#rush-needle').style.left = rush.level + '%';
+  return true;
+}
+function rushFrame(now) {
+  if (updateRush(now)) rush.frame = requestAnimationFrame(rushFrame);
+}
+$('#rush-start').onclick = () => {
+  if (rush || DAY || S.shift || !S.festivalDone) return;
+  const now = performance.now();
+  rush = { pourStart:now, end:now+60000, seats:Array.from({length:3}, () => newRushGuest(now)), selected:0,
+    served:0, missed:0, combo:0, best:0, coins:0 };
+  show('s-rush'); drawRush(); snd('day');
+  $('#rush-note').textContent = '손님을 골라 초록 띠에서 눌러요. 주문 수만큼 담아 건네세요.';
+  rushFrame(now);
+};
+$('#rush-seats').onclick = e => {
+  const seat = e.target.closest('[data-seat]');
+  if (!seat || !updateRush(performance.now())) return;
+  rush.selected = +seat.dataset.seat; drawRush(); snd('click');
+};
+$('#rush-make').onclick = () => {
+  if (!updateRush(performance.now())) return;
+  const g = rush.seats[rush.selected];
+  if (g.filled >= g.quantity) return;
+  if (rush.level < pourBand.low || rush.level > pourBand.high) {
+    $('#rush-note').textContent = '조금만 더! 초록 띠에 맞춰 보세요.'; return;
+  }
+  g.filled++; rush.pourStart = performance.now(); snd('ok'); drawRush();
+  $('#rush-note').textContent = g.filled === g.quantity ? '완성! 쟁반을 건네세요.' : '하나 담았어요!';
+};
+$('#rush-serve').onclick = () => {
+  const now = performance.now();
+  if (!updateRush(now)) return;
+  const g = rush.seats[rush.selected];
+  if (g.filled !== g.quantity) return;
+  rush.served++; rush.combo++; rush.best = Math.max(rush.best,rush.combo);
+  rush.coins += priceOf(g.menu) * g.quantity;
+  rush.seats[rush.selected] = newRushGuest(now);
+  snd('coin'); drawRush(); $('#rush-note').textContent = '고마워요! 다음 주문이 들어왔어요.';
+};
 
 // ---------------------------------------------------------------- fit
 const stage = $('#stage');
