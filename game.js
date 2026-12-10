@@ -147,6 +147,16 @@ const ROOM_POS = {
   counter: [[311, 150, 64]],
 };
 
+function materialStyle(item) {
+  const i = ITEMS.filter(piece => piece.css).findIndex(piece => piece.id === item.id);
+  return `background-image:url(assets/materials.webp);background-size:400% 200%;background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100}%`;
+}
+
+function furnitureStyle(id) {
+  const index = ITEMS.findIndex(item => item.id === id);
+  return `background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 25}%`;
+}
+
 function sceneHTML(withCust, preview) {
   const placed = { ...S.placed };
   if (preview && !placed[preview.cat].includes(preview.id)) {
@@ -155,7 +165,7 @@ function sceneHTML(withCust, preview) {
   }
   const wp = IT[placed.wallpaper[0]] || IT.wp_cream;
   const fl = IT[placed.floor[0]] || IT.fl_wood;
-  let h = `<div class="wall" style="background:${wp.css}"></div><div class="floor" style="background:${fl.css}"></div>`;
+  let h = `<div class="wall" style="${materialStyle(wp)};opacity:${wp.id === 'wp_cream' ? 0 : .38}"></div><div class="floor" style="${materialStyle(fl)};opacity:${fl.id === 'fl_wood' ? 0 : .64}"></div>`;
   if (S.festivalDone) h += '<div style="position:absolute;left:215px;top:73px;z-index:3;background:#ffe5a4;color:#483925;padding:3px 10px;border-radius:8px;font:14px Jua">골목 축제 기념 카페</div>';
   h += '<div class="cafe-window"></div><div class="cafe-sun"></div><div class="cafe-shelf"></div><div class="cafe-board" aria-hidden="true">구름이네</div><div class="cafe-rug"></div><div class="counter"></div><div class="espresso"></div>';
   h += '<img class="cafe-stock" src="' + A('m_muffin') + '" alt="">';
@@ -166,7 +176,10 @@ function sceneHTML(withCust, preview) {
     placed[cat].forEach((id, i) => {
       const p = ROOM_POS[cat][i]; if (!p) return;
       const front = cat === 'plant' || cat === 'counter';
-      h += `<img class="slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" data-room-category="${cat}" src="${A(id)}" alt="" style="left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[2]}px">`;
+      const position = S.layout?.[id];
+      const left = position ? position.x * (390 - p[2]) : p[0];
+      const top = position ? `calc((100% - ${p[2]}px) * ${position.y})` : `${p[1]}px`;
+      h += `<span class="furn slot${front ? ' fr' : ''}${preview?.id === id ? ' preview' : ''}" data-furn="${id}" data-room-category="${cat}" aria-label="${IT[id].name}" style="left:${left}px;top:${top};width:${p[2]}px;height:${p[2]}px;${furnitureStyle(id)}"></span>`;
     });
   }
   if (withCust) h += `<img class="px out" id="cust" alt=""><div id="bubble" class="hide"><b id="bub-who"></b><span id="bub-txt"></span></div><img class="px" id="served" alt="">`;
@@ -311,14 +324,54 @@ function nextCustomer() {
   if (!S.met[cid]) { S.met[cid] = 1; setTimeout(() => toast(`새 손님 도감: ${CUST[cid].name}`), 500); }
   const pending = S.shift?.question;
   if (!pending) DAY.menu = DAY.festival ? MENUS.find(menu => menu.id === S.rec) : pickMenu();
-  Q = pending || pickQ(cid); Q.cid = cid;
+  const delivery = DAY.i % 2 === 1 && cid !== 'rival';
+  Q = pending || (delivery ? { tray: true, order: shuffle(MENUS.filter(m => lvl(m.id)).map(m => m.id)).slice(0, 2), filled: [] } : pickQ(cid));
+  if (Q.tray && Q.order.length === 1) Q.order.push(Q.order[0]); Q.cid = cid;
   checkpoint();
   setTimeout(() => {
     $('#bub-who').textContent = `${CUST[cid].name} · 주문: ${DAY.menu.name}${CUST[cid].vip ? ' (VIP)' : ''}`;
     $('#bub-txt').textContent = DAY.i === 0 && DAY.event ? DAY.event.line : lineFor(cid);
     $('#bubble').classList.remove('hide');
-    showQuiz();
+    if (Q.tray) showTray(); else showQuiz();
   }, 480);
+}
+function showTray() {
+  LOCK = true;
+  const card = $('#qcard');
+  card.hidden = true;
+  const tray = document.createElement('div');
+  tray.className = 'delivery';
+  $('#quiz').append(tray);
+  const menu = id => MENUS.find(m => m.id === id);
+  const goods = [...new Set([...Q.order, 'muffin', 'lemon', 'strawberry'])].slice(0, 4);
+  const itemImage = id => `<img src="${A('m_' + id)}" alt="">`;
+  function draw(note) {
+    tray.innerHTML = `<small>창가 테이블 · 포장 주문 ${DAY.i + 1}/${DAY.q.length}</small>
+      <h2>쟁반을 차려 주세요</h2><p>주문 순서 · ${Q.order.map(id => menu(id).name).join(' → ')}</p>
+      <div class="tray-plate">${Q.order.map((_, i) => Q.filled[i] ? itemImage(Q.filled[i]) : '<span>＋</span>').join('')}</div>
+      <div class="pantry">${goods.map(id => `<button data-food="${id}">${itemImage(id)}${menu(id).name}</button>`).join('')}</div>
+      <p role="status">${note}</p><div class="tray-actions"><button class="btn" data-undo>하나 빼기</button><button class="btn" data-serve>손님에게 건네기</button></div>`;
+  }
+  tray.onclick = e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (button.dataset.food && Q.filled.length < Q.order.length) Q.filled.push(button.dataset.food);
+    if (button.hasAttribute('data-undo')) Q.filled.pop();
+    if (button.hasAttribute('data-serve')) {
+      if (!Q.order.every((id, i) => Q.filled[i] === id)) return draw('주문표와 쟁반을 확인해 주세요.');
+      const sale = Q.order.reduce((sum, id) => sum + priceOf(menu(id)), 0);
+      DAY.ok++; DAY.sales += sale; S.coins += sale; S.earned += sale;
+      DAY.rs += 5; S.rs += 5; S.rn++;
+      checkpoint(DAY.i + 1, null);
+      tray.remove(); card.hidden = false; hud();
+      $('#bub-txt').textContent = '잘 먹을게요!'; snd('coin'); fx('+' + sale, 170, 300);
+      $('#cust').classList.add('seated');
+      setTimeout(leave, 800);
+      return;
+    }
+    checkpoint(); draw('');
+  };
+  draw('아래 진열대에서 메뉴를 골라 담으세요.');
 }
 function showQuiz() {
   LOCK = false;
@@ -515,21 +568,56 @@ function renderDeco() {
   const itemScroll = $('#d-items').scrollLeft;
   $('#d-items').innerHTML = ITEMS.filter(i => i.cat === DCAT).map(i => {
     const own = S.owned[i.id], on = S.placed[i.cat].includes(i.id);
-    const pic = i.css ? `<span class="swatch" style="background:${i.css}"></span>` : `<img class="px" src="${A(i.id)}" alt="" width="64" height="64">`;
+    const pic = i.css ? `<span class="swatch" style="${materialStyle(i)}"></span>` : `<span class="furn sample" style="${furnitureStyle(i.id)}"></span>`;
     return `<button class="item${on ? ' on' : ''}" data-preview="${i.id}" aria-pressed="${previewId === i.id}">${pic}<span class="nm">${i.name}</span><small>${on ? '배치 중' : own ? '보유' : fmt(i.price) + ' 코인'}</small></button>`;
   }).join('');
   $('#d-items').scrollLeft = itemScroll;
   const item = IT[previewId];
   const confirm = $('#d-confirm');
   confirm.disabled = !item || (!S.owned[item.id] && S.coins < item.price);
-  confirm.textContent = !item ? '가구를 골라 보세요' : S.placed[item.cat].includes(item.id) ? '배치 해제' :
+  confirm.textContent = !item ? '매장 속 가구를 끌어 옮겨 보세요' : S.placed[item.cat].includes(item.id) ? '배치 해제' :
     S.owned[item.id] ? '배치하기' : `${fmt(item.price)} 코인으로 구매하고 배치`;
   if (item && S.placed[item.cat].includes(item.id) && ['floor', 'wallpaper'].includes(item.cat)) {
     confirm.disabled = true;
     confirm.textContent = '배치 중';
   }
 }
+const decoRoom = $('#dscene');
+let drag = null;
+let movedAt = -1000;
+decoRoom.addEventListener('pointerdown', e => {
+  const piece = e.target.closest('[data-furn]');
+  if (!piece || !e.isPrimary || e.button !== 0) return;
+  const rect = piece.getBoundingClientRect();
+  drag = { piece, pointer: e.pointerId, dx: e.clientX - rect.left, dy: e.clientY - rect.top, startX: e.clientX, startY: e.clientY };
+  if (decoRoom.hasPointerCapture(e.pointerId) || e.isTrusted) decoRoom.setPointerCapture(e.pointerId);
+});
+decoRoom.addEventListener('pointermove', e => {
+  if (!drag || drag.pointer !== e.pointerId) return;
+  if (!drag.position && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
+  const room = decoRoom.getBoundingClientRect();
+  const piece = drag.piece.getBoundingClientRect();
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const x = clamp((e.clientX - drag.dx - room.left) / (room.width - piece.width));
+  const y = clamp((e.clientY - drag.dy - room.top) / (room.height - piece.height));
+  drag.position = { x, y };
+  drag.piece.style.left = x * (decoRoom.clientWidth - drag.piece.offsetWidth) + 'px';
+  drag.piece.style.top = y * (decoRoom.clientHeight - drag.piece.offsetHeight) + 'px';
+  drag.piece.classList.add('moving');
+});
+decoRoom.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  if (drag.position) {
+    S.layout ??= {};
+    S.layout[drag.piece.dataset.furn] = drag.position;
+    save(); movedAt = performance.now();
+    drag.piece.classList.remove('moving');
+  }
+  drag = null;
+});
+decoRoom.addEventListener('pointercancel', () => { drag = null; renderDeco(); });
 $('#dscene').addEventListener('click', e => {
+  if (performance.now() - movedAt < 350) return;
   const target = e.target.closest('[data-room-category], .starter-table, .starter-seat, .counter, .floor, .wall');
   if (!target) return;
   DCAT = target.dataset.roomCategory || (target.matches('.starter-table, .starter-seat') ? 'table' : target.matches('.wall') ? 'wallpaper' : target.className);

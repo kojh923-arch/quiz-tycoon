@@ -159,3 +159,16 @@
 #regular-task { background:#f2ddc1; margin:5px 0 0; }
 #s-set p { background:var(--paper); padding:10px 12px; border-radius:10px; }
 :focus-visible { outline:3px solid #577650; outline-offset:2px; }
+
+.furn { display:inline-block; background-image:url("assets/furnishings.webp"); background-size:400% 500%; background-repeat:no-repeat; }
+.furn.sample { width:64px;height:64px; }
+#dscene .furn.slot { translate:none; touch-action:none; cursor:grab; z-index:7; }
+#dscene .furn.moving { cursor:grabbing; z-index:10; filter:drop-shadow(0 3px 5px #6548); }
+.delivery { background:#fffaf0;border:1px solid #c8b08f;border-radius:18px;padding:12px; }
+.delivery h2,.delivery p { margin:5px 0;font-family:'Jua',sans-serif;font-weight:400; }
+.tray-plate { display:flex;justify-content:center;gap:20px;align-items:center;height:48px;background:#d2ad81;border:4px double #997451;border-radius:18px; }
+.tray-plate img,.pantry img { width:34px;height:34px;object-fit:contain; }
+.pantry,.tray-actions { display:flex;gap:6px;margin-top:7px; }
+.pantry button { flex:1;min-height:54px;border:1px solid #c7b093;background:#f4e7d6;border-radius:10px;display:grid;justify-items:center;font:14px 'Jua',sans-serif; }
+.tray-actions .btn { flex:1;font-size:15px; }
+#qcard[hidden] { display:none; }
