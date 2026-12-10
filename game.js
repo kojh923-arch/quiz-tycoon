@@ -223,7 +223,11 @@ function renderCafe() {
     if (!S.shift) {
       const walk = document.createElement('button');
       walk.id = 'walk-open'; walk.className = 'btn'; walk.textContent = '카페 산책';
-      walk.onclick = () => show('s-walk'); $('#scene').append(walk);
+      walk.onclick = () => show('s-walk');
+      const service = document.createElement('button');
+      service.id = 'floor-open'; service.className = 'btn'; service.textContent = '직접 홀 영업';
+      service.onclick = () => startDay(true);
+      $('#scene').append(walk, service);
     }
   }
 }
@@ -289,7 +293,8 @@ function checkpoint(index = DAY.i, question = Q) {
   S.shift = { day: S.day, run: { ...DAY, i: index }, question };
   save();
 }
-function startDay() {
+function startDay(floorService = false) {
+  $('#floor-open')?.remove();
   $('#walk-open')?.remove();
   snd('day');
   const event = nextStory();
@@ -301,7 +306,7 @@ function startDay() {
     else queue[0] = event.id;
   }
   if (festival) queue.splice(5, queue.length - 5, 'rival');
-  DAY = { q: queue, event, festival, i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
+  DAY = { floorService:floorService === true, q: queue, event, festival, i: 0, ok: 0, sales: 0, tips: 0, combo: 0, best: 0, rs: 0, wrong: [], hint: 1 };
   if (S.shift?.day === S.day) DAY = S.shift.run;
   else {
     if (S.day === 1) DAY.q = DAY.q.slice(0, 3);
@@ -339,7 +344,59 @@ function lineFor(cid) {
   const L = LINES[cid] || LINES.gen;
   return L[Math.floor(Math.random() * L.length)];
 }
+function meetCustomer(cid, openOrder) {
+  const room = $('#scene'), card = $('#qcard'), guest = $('#cust');
+  card.hidden = true;
+  room.classList.add('floor-service');
+  room.tabIndex = 0;
+  const spots = [[22,76,'창가'], [78,87,'카운터 옆'], [42,93,'안쪽 자리']];
+  const [x,y,seat] = spots[DAY.i % spots.length];
+  Object.assign(guest.style, { left:x+'%', top:y+'%', bottom:'auto' });
+  const actor = document.createElement('img');
+  actor.id = 'floor-actor'; actor.src = A(S.hero); actor.alt = '내 캐릭터';
+  const call = document.createElement('button');
+  call.className = 'floor-call'; call.textContent = '주문 받기';
+  call.style.left=x+'%'; call.style.top=y+'%';
+  room.append(actor,call);
+  const ticket = document.createElement('div'); ticket.className='floor-ticket';
+  ticket.innerHTML = `<h3>${seat}에 손님이 왔어요</h3><p>${CUST[cid].name} · ${DAY.i+1}/${DAY.q.length}번째 주문</p><p>손님을 누르거나 방향키로 곁에 가세요.</p>`;
+  $('#quiz').append(ticket); room.focus();
+  if (!DAY.floorPosition) walker = {x:52,y:89}; else walker={...DAY.floorPosition};
+  let previousX = walker.x;
+  function paint(moving = false) {
+    if (Math.abs(walker.x-previousX)>.01) actor.style.setProperty('--face',walker.x<previousX ? '-1' : '1');
+    previousX=walker.x; actor.classList.toggle('walking',moving);
+    actor.style.left=walker.x+'%'; actor.style.top=walker.y+'%';
+  }
+  paint();
+  function receive() {
+    if (Math.hypot(walker.x-x,walker.y-y)>12 || !actor.isConnected) return;
+    room.removeEventListener('click',tap);
+    room.removeEventListener('keydown',keys);
+    room.removeAttribute('tabindex');
+    room.style.setProperty('--floor-seat-x',x+'%');
+    room.style.setProperty('--floor-seat-y',(y-17)+'%');
+    DAY.floorPosition={...walker}; DAY.orderOpened=DAY.i; checkpoint();
+    call.remove(); ticket.remove(); card.hidden=false;
+    snd('click'); openOrder();
+  }
+  function tap(e) {
+    const rect=room.getBoundingClientRect();
+    if (e.target===guest || call.contains(e.target)) walkTo(x+10,y,paint,receive);
+    else walkTo((e.clientX-rect.left)*100/rect.width,(e.clientY-rect.top)*100/rect.height,paint,receive);
+  }
+  function keys(e) {
+    const shift={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowDown:[0,6],ArrowUp:[0,-6]}[e.key];
+    if (!shift) return;
+    e.preventDefault(); const from=destination||walker;
+    walkTo(from.x+shift[0],from.y+shift[1],paint,receive);
+  }
+  room.addEventListener('click',tap);room.addEventListener('keydown',keys);
+}
 function nextCustomer() {
+  $('#floor-actor')?.remove();
+  $('#scene').classList.remove('floor-service');
+  for (const prop of ['left','top','bottom']) $('#cust').style.removeProperty(prop);
   if (DAY.i >= DAY.q.length) return endDay();
   const cid = DAY.q[DAY.i];
   const c = $('#cust');
@@ -354,12 +411,14 @@ function nextCustomer() {
   Q = pending || (delivery ? { tray: true, order: shuffle(MENUS.filter(m => lvl(m.id)).map(m => m.id)).slice(0, 2), filled: [] } : pickQ(cid));
   if (Q.tray && Q.order.length === 1) Q.order.push(Q.order[0]); Q.cid = cid;
   checkpoint();
-  setTimeout(() => {
+  const openOrder = () => {
     $('#bub-who').textContent = `${CUST[cid].name} · 주문: ${DAY.menu.name}${CUST[cid].vip ? ' (VIP)' : ''}`;
     $('#bub-txt').textContent = DAY.i === 0 && DAY.event ? DAY.event.line : lineFor(cid);
     $('#bubble').classList.remove('hide');
     if (Q.tray) showTray(); else showQuiz();
-  }, 480);
+  };
+  if (DAY.floorService && DAY.orderOpened !== DAY.i) meetCustomer(cid, openOrder);
+  else setTimeout(openOrder, 480);
 }
 const itemImage = id => `<img src="${A('m_' + id)}" alt="">`;
 const pourBand = { low: 70, high: 85 };
@@ -536,6 +595,7 @@ function endDay() {
     ${next ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700">내일부터 ${next.name} 해금 가능!</p>` : ''}
     <div style="display:flex;gap:10px;margin-top:14px">
       <button class="btn" id="r-deco" style="flex:1;background:var(--mint)">꾸미러 가기</button>
+      ${d.floorService ? '<button class="btn" id="r-invest">메뉴에 재투자</button>' : ''}
       <button class="btn" id="r-next" style="flex:1;background:var(--lemon)">다음 날로</button>
     </div>`;
   $('#res').classList.add('on'); snd('day');
@@ -545,6 +605,7 @@ function endDay() {
   save();
   const after = to => { $('#res').classList.remove('on'); afterDay(to); };
   function bindResult() {
+    if ($('#r-invest')) $('#r-invest').onclick = () => after('s-menu');
     $('#r-deco').onclick = () => after('s-deco');
     $('#r-next').onclick = () => after('s-cafe');
     if ($('#r-review')) $('#r-review').onclick = () => practice(0);
@@ -722,7 +783,7 @@ $('#m-list').addEventListener('click', e => {
 // ---------------------------------------------------------------- book
 let BT = 'c';
 function renderBook() {
-  $('#b-tabs').innerHTML = [['c', '손님'], ['m', '메뉴'], ['r', '학습 리포트']].map(([k, n]) => `<button role="tab" aria-selected="${BT === k}" data-t="${k}">${n}</button>`).join('');
+  $('#b-tabs').innerHTML = [['c', '손님'], ['m', '메뉴'], ['r', '학습 리포트'], ['staff','직원'], ['zone','구역']].map(([k, n]) => `<button role="tab" aria-selected="${BT === k}" data-t="${k}">${n}</button>`).join('');
   let h = '';
   if (BT === 'c') {
     const ids = ['munji', 'haneul', 'grandma', 'rival', ...GEN];
@@ -733,6 +794,10 @@ function renderBook() {
     }).join('');
   } else if (BT === 'm') {
     h = MENUS.map(m => { const L = lvl(m.id); return `<div class="mrow${L ? '' : ' lock'}"><img class="px${L ? '' : ' sil'}" src="${A('m_' + m.id)}" alt="" width="64" height="64"><div style="flex:1"><div class="h" style="font-size:18px">${L ? m.name : '???'}</div><div style="font-size:13px">${L ? ['', '기본', '스페셜', '시그니처'][L] + ' 단계' : `${m.day}일째부터 해금 가능`}</div></div></div>`; }).join('');
+  } else if (BT === 'staff') {
+    h = Object.entries(crew).map(([key,p])=>`<div class="mrow"><img src="${A(p.art)}" width="66" alt=""><div><b>${p.name}</b><p>${S.staff[key] ? '레벨 '+S.staff[key]+' / 5' : '아직 고용 전이에요.'} · ${p.effect}</p></div></div>`).join('');
+  } else if (BT === 'zone') {
+    h = DISTRICTS.map(z=>`<div class="mrow${S.districts[z.id]?'':' lock'}"><div><b>${z.name}</b><p>${S.districts[z.id]?z.note:'개점 비용 '+fmt(z.cost)+'코인 · 러시 최고 '+z.best+'명'}</p></div></div>`).join('');
   } else {
     const rows = SUBJ.map(s => { const [c, t] = S.st[s] || [0, 0]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between;font-weight:700"><span class="h" style="font-size:18px;font-weight:400">${s}</span><span class="num">${t ? `${c}/${t} · ${p}%` : '아직 없음'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${p}%;background:${p >= 80 ? '#A8E0D1' : p >= 50 ? '#FFE08A' : '#F7A8B8'}"></i></div></div>`; }).join('');
     h = `<p style="margin:0 2px;font-size:14px;line-height:1.5">과목별 정답률이에요. 복습 대기 문제 <b>${S.review.length}개</b>, 최고 콤보 <b>${S.best}</b>.</p>` + rows;
@@ -1043,8 +1108,8 @@ function enterWalk() {
     `<img id="walker" src="${A(S.hero)}" alt="내 캐릭터">`;
   refreshWalk(); room.focus();
 }
-function refreshWalk() {
-  const actor = $('#walker');
+function refreshWalk(moving = false) {
+  const actor = $('#walker'); actor.classList.toggle('walking',moving);
   actor.style.left = walker.x+'%'; actor.style.top = walker.y+'%';
   nearby = Object.keys(walkStops).filter(id => !(id in crew) || S.staff[id]).sort((a,b)=>distance(a)-distance(b))[0];
   if (distance(nearby)>11) nearby = null;
@@ -1053,7 +1118,7 @@ function refreshWalk() {
   $('#walk-note').textContent = herbNotes[S.herbStep];
 }
 function distance(id) { return Math.hypot(walker.x-walkStops[id].x,walker.y-walkStops[id].y); }
-function walkTo(x,y) {
+function walkTo(x,y, paint = refreshWalk, arrived = null) {
   stopWalk();
   destination = {x:Math.max(7,Math.min(93,x)),y:Math.max(60,Math.min(94,y))};
   let previous = performance.now();
@@ -1062,8 +1127,9 @@ function walkTo(x,y) {
     const dx=destination.x-walker.x, dy=destination.y-walker.y, length=Math.hypot(dx,dy);
     const travel=Math.min(length,(time-previous)*.065); previous=time;
     if (length) { walker.x+=dx/length*travel; walker.y+=dy/length*travel; }
-    refreshWalk(); $('#walker').classList.toggle('walking',travel<length);
-    if (travel<length) walkFrame=requestAnimationFrame(step); else destination=null;
+    paint(travel<length);
+    if (travel<length) walkFrame=requestAnimationFrame(step);
+    else { destination=null; if (arrived) arrived(); }
   }
   walkFrame=requestAnimationFrame(step);
 }
@@ -1187,6 +1253,7 @@ const stage = $('#stage');
 function fit() {
   const s = Math.min(innerWidth / 398, innerHeight / 852);
   stage.style.transform = `scale(${s})`;
+  stage.style.setProperty('--touch-min', (44 / s) + 'px');
 }
 addEventListener('resize', fit); fit();
 titleView();
