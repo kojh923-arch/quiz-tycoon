@@ -246,3 +246,5 @@
   min-height:max(54px,var(--touch-min,44px));
 }
 
+
+#cafe-outside { position:absolute; top:12px; right:12px; z-index:9; min-height:max(56px,var(--touch-min,44px)); background:var(--sage); color:white; }

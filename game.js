@@ -220,6 +220,11 @@ function renderCafe() {
   hud();
   if (!DAY) {
     idleView();
+    const outside = document.createElement('button');
+    outside.className = 'btn'; outside.id = 'cafe-outside';
+    outside.textContent = '동네로 나가기 ↗';
+    outside.onclick = () => visitTownFrom('s-cafe');
+    $('#scene').append(outside);
     if (!S.shift) {
       const walk = document.createElement('button');
       walk.id = 'walk-open'; walk.className = 'btn'; walk.textContent = '카페 산책';
@@ -294,6 +299,7 @@ function checkpoint(index = DAY.i, question = Q) {
   save();
 }
 function startDay(floorService = false) {
+  $('#cafe-outside')?.remove();
   $('#floor-open')?.remove();
   $('#walk-open')?.remove();
   snd('day');
@@ -1240,8 +1246,14 @@ function visitDistrict(i) {
   }
   mapFrame=requestAnimationFrame(step);
 }
-$('#town-open').onclick=()=>show('s-map');
-$('#map-back').onclick=()=>show('s-walk');
+let townOrigin = 's-walk';
+function visitTownFrom(origin) {
+  townOrigin = origin;
+  $('#map-back').setAttribute('aria-label', origin === 's-cafe' ? '카페로 돌아가기' : '산책으로 돌아가기');
+  snd('click'); show('s-map');
+}
+$('#town-open').onclick=()=>visitTownFrom('s-walk');
+$('#map-back').onclick=()=>show(townOrigin);
 $('#town-pins').onclick=e=>{const b=e.target.closest('[data-district]');if(b)visitDistrict(+b.dataset.district);};
 $('#district-board').onkeydown=e=>{
   const moves={ArrowRight:mapIndex|1,ArrowLeft:mapIndex&2,ArrowDown:mapIndex|2,ArrowUp:mapIndex&1};
